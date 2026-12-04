@@ -1,0 +1,112 @@
+
+<section class="modulo-pedidos">
+
+    <div class="pedidos-titulo">
+        <div>
+            <h2>Ingreso de Pedidos</h2>
+            <p>Registra los pedidos de los clientes de SUPERGATO.</p>
+        </div>
+    </div>
+
+    <form id="formPedido" novalidate>
+
+        <section class="pedido-panel">
+            <h3>1. Datos del cliente</h3>
+
+            <div class="pedido-grid">
+
+                <div class="pedido-campo">
+                    <label for="clienteNombre">Nombre completo *</label>
+                    <input id="clienteNombre" type="text"
+                           placeholder="Ej: María González"
+                           maxlength="100" required>
+                </div>
+
+                <div class="pedido-campo">
+                    <label for="clienteRun">RUN *</label>
+                    <input id="clienteRun" type="text"
+                           placeholder="Ej: 12345678-9"
+                           maxlength="12" required>
+                </div>
+
+                <div class="pedido-campo">
+                    <label for="clienteTelefono">Teléfono *</label>
+                    <input id="clienteTelefono" type="tel"
+                           placeholder="Ej: +56912345678"
+                           required>
+                </div>
+
+                <div class="pedido-campo">
+                    <label for="clienteCorreo">Correo electrónico *</label>
+                    <input id="clienteCorreo" type="email"
+                           placeholder="correo@ejemplo.cl"
+                           required>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="pedido-panel">
+            <div class="pedido-subtitulo">
+                <div>
+                    <h3>2. Productos del pedido</h3>
+                    <p>Busca productos por su nombre.</p>
+                </div>
+
+                <button type="button" id="btnAgregarFila"
+                        class="pedido-btn-secundario">
+                    + Agregar producto
+                </button>
+            </div>
+
+            <div class="pedido-tabla-contenedor">
+                <table class="pedido-tabla">
+                    <thead>
+                        <tr>
+                            <th>Buscar producto</th>
+                            <th>Producto</th>
+                            <th>Precio</th>
+                            <th>Stock</th>
+                            <th>Cantidad</th>
+                            <th>Subtotal</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="filasProductos"></tbody>
+                </table>
+            </div>
+
+            <p class="pedido-ayuda">
+                Escribe al menos tres letras para buscar.
+            </p>
+
+            <p id="errorProductos" class="pedido-error"></p>
+        </section>
+
+        <section class="pedido-panel pedido-resumen">
+            <h3>3. Resumen del pedido</h3>
+
+            <div class="pedido-total">
+                <span>Total a pagar:</span>
+                <strong id="totalPedido">$0</strong>
+            </div>
+        </section>
+
+        <div id="mensajePedido" class="pedido-mensaje"
+             role="status" aria-live="polite"></div>
+
+        <div class="pedido-acciones">
+            <button type="button" id="btnLimpiarPedido"
+                    class="pedido-btn-secundario">
+                Limpiar formulario
+            </button>
+
+            <button type="submit" class="pedido-btn-principal">
+                Confirmar pedido
+            </button>
+        </div>
+
+    </form>
+
+</section>
