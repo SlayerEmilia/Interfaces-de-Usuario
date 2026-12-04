@@ -200,20 +200,32 @@ function mostrarDashboard() {
 
             tarjetas.appendChild(tarjeta);
         });
-    } else {
-        const nombrePagina = opciones[sesion.perfil].find(
-                p => p.toLowerCase().replaceAll(" ", "-") === pagina
-        );
-
-        document.getElementById("saludo").textContent = nombrePagina;
-        document.getElementById("descripcionPerfil").textContent =
-                "Supergato - Gestión de pedidos";
         
+} else {
+
+    const nombrePagina = opciones[sesion.perfil].find(
+        p => p.toLowerCase().replaceAll(" ", "-") === pagina
+    );
+
+    document.getElementById("saludo").textContent = nombrePagina;
+
+    document.getElementById("descripcionPerfil").textContent =
+        "Supergato - Gestión de pedidos";
+
+    if (pagina === "productos") {
+
+        cargarVistaProductos(contenido);
+
+    } else {
+
         const titulo = document.createElement("h2");
         titulo.textContent = nombrePagina;
         contenido.appendChild(titulo);
+
     }
 }
+
+    
 
 function mostrarPantalla() {
     if (!sesion || !usuarios[sesion.usuario] ||
