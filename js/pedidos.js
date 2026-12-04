@@ -577,8 +577,34 @@
         mostrarError("");
         calcularTotal();
     }
+   // Permitir que auth.js inicie el módulo
+// después de cargar pedidos.html
+window.iniciarModuloPedidos = iniciar;
 
-    // Iniciar cuando se carga la vista
-    iniciar();
+// Iniciar cuando corresponda
+iniciar();
 
 })();
+// Cargar la vista de pedidos dentro del dashboard
+function cargarVistaPedidos(contenedor) {
+
+    fetch("pedidos.html")
+        .then(respuesta => {
+            if (!respuesta.ok) {
+                throw new Error("No se pudo cargar pedidos.html");
+            }
+
+            return respuesta.text();
+        })
+        .then(html => {
+            contenedor.innerHTML = html;
+
+            window.iniciarModuloPedidos();
+        })
+        .catch(error => {
+            console.error(error);
+
+            contenedor.innerHTML =
+                "<p>No se pudo cargar el módulo de pedidos.</p>";
+        });
+}
