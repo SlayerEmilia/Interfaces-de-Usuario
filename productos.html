@@ -1,0 +1,159 @@
+
+<section class="modulo-productos">
+
+    <div class="productos-encabezado">
+        <div>
+            <h2>Gestión de productos</h2>
+            <p>Administra los productos del sistema SUPERGATO.</p>
+        </div>
+
+        <button type="button" id="btnNuevoProducto">
+            + Agregar producto
+        </button>
+    </div>
+
+    <!-- Resumen -->
+    <div class="productos-resumen">
+        <div class="resumen-card">
+            <span>Total de productos</span>
+            <strong id="totalProductos">0</strong>
+        </div>
+
+        <div class="resumen-card">
+            <span>Habilitados</span>
+            <strong id="productosHabilitados">0</strong>
+        </div>
+
+        <div class="resumen-card">
+            <span>Deshabilitados</span>
+            <strong id="productosDeshabilitados">0</strong>
+        </div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="productos-buscador">
+        <input
+            type="search"
+            id="buscarProducto"
+            placeholder="Buscar por nombre o categoría..."
+        >
+    </div>
+
+    <!-- Formulario -->
+    <div id="formularioProducto" class="formulario-producto" hidden>
+
+        <h3 id="tituloFormulario">Registrar producto</h3>
+
+        <form id="formProducto">
+
+            <input type="hidden" id="productoId">
+
+            <div class="campos-producto">
+
+                <div>
+                    <label for="nombreProducto">Nombre</label>
+                    <input
+                        type="text"
+                        id="nombreProducto"
+                        maxlength="80"
+                        required
+                        placeholder="Ej: Teclado mecánico"
+                    >
+                </div>
+
+                <div>
+                    <label for="categoriaProducto">Categoría</label>
+                    <input
+                        type="text"
+                        id="categoriaProducto"
+                        maxlength="50"
+                        required
+                        placeholder="Ej: Periféricos"
+                    >
+                </div>
+
+                <div>
+                    <label for="precioProducto">Precio ($)</label>
+                    <input
+                        type="number"
+                        id="precioProducto"
+                        min="0"
+                        step="1"
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label for="stockProducto">Stock</label>
+                    <input
+                        type="number"
+                        id="stockProducto"
+                        min="0"
+                        step="1"
+                        required
+                    >
+                </div>
+
+                <div class="campo-descripcion">
+                    <label for="descripcionProducto">
+                        Descripción
+                    </label>
+                    <textarea
+                        id="descripcionProducto"
+                        maxlength="250"
+                        rows="3"
+                        placeholder="Descripción del producto"
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <p id="errorProducto" class="error-producto"
+               role="alert"></p>
+
+            <div class="acciones-formulario">
+                <button type="submit" id="btnGuardarProducto">
+                    Guardar producto
+                </button>
+
+                <button type="button" id="btnCancelarProducto">
+                    Cancelar
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Tabla -->
+    <div class="tabla-productos-contenedor">
+
+        <table class="tabla-productos">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody id="listaProductos">
+                <tr>
+                    <td colspan="7">
+                        No hay productos registrados.
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p id="mensajeProductos" class="mensaje-productos"
+       role="status"></p>
+
+</section>
