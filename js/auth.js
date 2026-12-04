@@ -1,9 +1,9 @@
 const usuarios = {
     maria : {
-        contraseña: "usuario123" ,
-        nombre: "Maria" ,
-        perfil: "user"
-    },
+    contrasena: "usuario123",
+    nombre: "Maria",
+    perfil: "user"
+},
      admin: {
         contrasena: "admin123",
         nombre: "Administrador",
