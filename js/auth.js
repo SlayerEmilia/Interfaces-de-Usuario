@@ -212,17 +212,21 @@ function mostrarDashboard() {
     document.getElementById("descripcionPerfil").textContent =
         "Supergato - Gestión de pedidos";
 
-    if (pagina === "productos") {
+   if (pagina === "productos") {
 
-        cargarVistaProductos(contenido);
+    cargarVistaProductos(contenido);
 
-    } else {
+} else if (pagina === "pedidos") {
 
-        const titulo = document.createElement("h2");
-        titulo.textContent = nombrePagina;
-        contenido.appendChild(titulo);
+    cargarVistaPedidos(contenido);
 
-    }
+} else {
+
+    const titulo = document.createElement("h2");
+    titulo.textContent = nombrePagina;
+    contenido.appendChild(titulo);
+
+  }
 }
 }
     
