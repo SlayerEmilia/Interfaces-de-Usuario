@@ -1,0 +1,19 @@
+<section class="gestion-pedidos">
+  <div class="gp-encabezado"><div><p class="gp-ceja">GESTIÓN COMERCIAL</p><h2>Pedidos ingresados</h2><p>Selecciona un pedido para revisar, editar o eliminar.</p></div><div class="gp-contador"><strong id="gp-total-pedidos">0</strong><span>pedidos registrados</span></div></div>
+  <div class="gp-filtros"><input type="search" id="gp-buscar" placeholder="Buscar por ID, cliente o RUN"><select id="gp-filtro-estado"><option value="">Todos los estados</option><option>Ingresado</option><option>En revisión</option><option>Aprobado</option><option>Rechazado</option><option>Enviado</option></select></div>
+  <div class="gp-tabla-wrap"><table class="gp-tabla"><thead><tr><th>Seleccionar</th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead><tbody id="gp-lista-pedidos"></tbody></table></div>
+  <p id="gp-mensaje" class="gp-mensaje" role="status"></p>
+  <section id="gp-panel-edicion" class="gp-panel" hidden>
+    <div class="gp-panel-titulo"><div><p class="gp-ceja">PEDIDO SELECCIONADO</p><h3>Editar datos del pedido</h3></div><button type="button" class="gp-secundario" id="gp-cancelar-edicion">Cerrar</button></div>
+    <form id="gp-form-edicion" class="gp-form-grid">
+      <label>Nombre del cliente<input id="gp-edit-nombre" required maxlength="120"></label>
+      <label>RUN<input id="gp-edit-run" required maxlength="12"></label>
+      <label>Teléfono<input id="gp-edit-telefono" required maxlength="16"></label>
+      <label>Correo<input id="gp-edit-correo" type="email" required maxlength="120"></label>
+      <label class="gp-ancho-completo">Dirección<input id="gp-edit-direccion" required maxlength="180"></label>
+      <div class="gp-ancho-completo gp-acciones"><button type="submit" class="gp-principal">Guardar cambios</button></div>
+    </form>
+  </section>
+  <div class="gp-acciones-finales"><button type="button" id="gp-editar" class="gp-secundario" disabled>Editar seleccionado</button><button type="button" id="gp-eliminar" class="gp-peligro" disabled>Eliminar seleccionado</button><button type="button" id="gp-ir-procesamiento" class="gp-principal" disabled>Procesar pedido</button></div>
+  <dialog id="gp-confirmar-eliminar" class="gp-dialog"><h3>Eliminar pedido</h3><p>Esta acción no se puede deshacer. ¿Confirmas que deseas eliminar el pedido seleccionado?</p><div class="gp-acciones"><button type="button" id="gp-no-eliminar" class="gp-secundario">Cancelar</button><button type="button" id="gp-si-eliminar" class="gp-peligro">Sí, eliminar</button></div></dialog>
+</section>
