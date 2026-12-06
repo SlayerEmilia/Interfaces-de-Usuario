@@ -43,17 +43,26 @@
         if (!formulario) return;
 
         productos = leerDatos(CLAVE_PRODUCTOS)
-            .filter(p => p.habilitado !== false);
+            .filter(p => p.habilitado !== false && Number(p.stock) > 0);
 
         formulario.addEventListener("submit", guardarPedido);
 
-        obtenerElemento("btnAgregarFila")
-            .addEventListener("click", agregarFila);
+        obtenerElemento("btnAgregarFila")?.addEventListener(
+            "click",
+            agregarFila
+        );
 
-        obtenerElemento("btnLimpiarPedido")
-            .addEventListener("click", limpiarFormulario);
+        obtenerElemento("btnLimpiarPedido")?.addEventListener(
+            "click",
+            limpiarFormulario
+        );
 
-        agregarFila();
+        // Crear cinco filas iniciales
+        for (let i = 0; i < 5; i++) {
+            agregarFila();
+        }
+
+        calcularTotal();
     }
 
     // ======================================
@@ -61,6 +70,15 @@
     // ======================================
 
     function agregarFila() {
+        const tabla = obtenerElemento("filasProductos");
+
+        if (!tabla) return;
+
+        if (filas.length >= 10) {
+            mostrarError("No puedes agregar más de 10 filas.", "detalle");
+            return;
+        }
+
         const id = ++contadorFilas;
 
         filas.push({
@@ -96,6 +114,7 @@
                     class="pedido-cantidad"
                     value="1"
                     min="1"
+                    max="100"
                     step="1"
                     disabled
                     aria-label="Cantidad"
@@ -112,7 +131,7 @@
             </td>
         `;
 
-        obtenerElemento("filasProductos").appendChild(fila);
+        tabla.appendChild(fila);
 
         const busqueda = fila.querySelector(".pedido-busqueda");
         const selector = fila.querySelector(".pedido-select");
@@ -153,13 +172,12 @@
         const busqueda = texto.trim().toLowerCase();
 
         const resultados = productos.filter(producto =>
-            producto.nombre.toLowerCase().includes(busqueda)
+            String(producto.nombre || "").toLowerCase().includes(busqueda)
         );
 
         const seleccionados = filas
-            .filter(fila => fila.producto)
-            .filter(fila => fila.id !== id)
-            .map(fila => fila.producto.id);
+            .filter(fila => fila.producto && fila.id !== id)
+            .map(fila => String(fila.producto.id));
 
         resultados.forEach(producto => {
             const opcion = document.createElement("option");
@@ -169,7 +187,7 @@
             opcion.textContent =
                 `${producto.nombre} - $${formatearPrecio(producto.precio)} - Stock: ${producto.stock}`;
 
-            if (seleccionados.includes(producto.id)) {
+            if (seleccionados.includes(String(producto.id))) {
                 opcion.disabled = true;
                 opcion.textContent += " (Ya agregado)";
             }
@@ -192,9 +210,7 @@
 
     function seleccionarProducto(id, productoId) {
         const fila = filas.find(f => f.id === id);
-        const elemento = document.querySelector(
-            `tr[data-id="${id}"]`
-        );
+        const elemento = document.querySelector(`tr[data-id="${id}"]`);
 
         if (!fila || !elemento) return;
 
@@ -217,23 +233,19 @@
         );
 
         if (repetido) {
-            mostrarError("No puedes agregar el mismo producto dos veces.");
-            fila.producto = null;
-            actualizarFila(elemento, fila);
+            mostrarError("No puedes agregar el mismo producto dos veces.", "detalle");
             return;
         }
 
-        if (producto.stock <= 0) {
-            mostrarError("El producto no tiene stock disponible.");
-            fila.producto = null;
-            actualizarFila(elemento, fila);
+        if (Number(producto.stock) <= 0) {
+            mostrarError("El producto no tiene stock disponible.", "detalle");
             return;
         }
 
         fila.producto = producto;
         fila.cantidad = 1;
 
-        mostrarError("");
+        mostrarError("", "detalle");
         actualizarFila(elemento, fila);
         calcularTotal();
     }
@@ -244,28 +256,28 @@
 
     function cambiarCantidad(id, valor) {
         const fila = filas.find(f => f.id === id);
-        const elemento = document.querySelector(
-            `tr[data-id="${id}"]`
-        );
+        const elemento = document.querySelector(`tr[data-id="${id}"]`);
 
         if (!fila || !fila.producto || !elemento) return;
 
         const cantidad = Number(valor);
 
-        if (!Number.isSafeInteger(cantidad) ||
+        if (
+            !Number.isSafeInteger(cantidad) ||
             cantidad < 1 ||
-            cantidad > fila.producto.stock) {
-
+            cantidad > 100 ||
+            cantidad > Number(fila.producto.stock)
+        ) {
             mostrarError(
-                `La cantidad debe estar entre 1 y ${fila.producto.stock}.`
+                `La cantidad debe estar entre 1 y ${Math.min(100, Number(fila.producto.stock))}.`,
+                "detalle"
             );
-
             return;
         }
 
         fila.cantidad = cantidad;
 
-        mostrarError("");
+        mostrarError("", "detalle");
         actualizarFila(elemento, fila);
         calcularTotal();
     }
@@ -290,12 +302,14 @@
 
         cantidad.disabled = !producto;
         cantidad.value = fila.cantidad;
-        cantidad.max = producto ? producto.stock : 1;
+        cantidad.max = producto
+            ? Math.min(100, Number(producto.stock))
+            : 1;
 
         elemento.querySelector(".celda-subtotal").textContent =
             producto
                 ? "$" + formatearPrecio(
-                    producto.precio * fila.cantidad
+                    Number(producto.precio) * fila.cantidad
                 )
                 : "$0";
     }
@@ -305,14 +319,18 @@
     // ======================================
 
     function eliminarFila(id) {
+        if (filas.length <= 1) {
+            mostrarError("El pedido debe mantener al menos una fila.", "detalle");
+            return;
+        }
+
         filas = filas.filter(f => f.id !== id);
 
-        const elemento = document.querySelector(
-            `tr[data-id="${id}"]`
-        );
+        const elemento = document.querySelector(`tr[data-id="${id}"]`);
 
         if (elemento) elemento.remove();
 
+        mostrarError("", "detalle");
         calcularTotal();
     }
 
@@ -325,11 +343,15 @@
             if (!fila.producto) return suma;
 
             return suma +
-                fila.producto.precio * fila.cantidad;
+                Number(fila.producto.precio) * fila.cantidad;
         }, 0);
 
-        obtenerElemento("totalPedido").textContent =
-            "$" + formatearPrecio(total);
+        const elementoTotal = obtenerElemento("totalPedido");
+
+        if (elementoTotal) {
+            elementoTotal.textContent =
+                "$" + formatearPrecio(total);
+        }
     }
 
     function formatearPrecio(numero) {
@@ -359,9 +381,7 @@
 
         for (let i = cuerpo.length - 1; i >= 0; i--) {
             suma += Number(cuerpo[i]) * multiplicador;
-
-            multiplicador =
-                multiplicador === 7 ? 2 : multiplicador + 1;
+            multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
         }
 
         const resultado = 11 - (suma % 11);
@@ -380,7 +400,7 @@
     }
 
     // ======================================
-    // VALIDAR TELEFONO CHILENO
+    // VALIDAR TELEFONO
     // ======================================
 
     function validarTelefono(telefono) {
@@ -412,6 +432,7 @@
         const correo = obtenerElemento("clienteCorreo").value.trim();
 
         if (nombre.length < 3 ||
+            nombre.length > 255 ||
             !/^[\p{L}\s'-]+$/u.test(nombre)) {
             return "Ingresa un nombre válido.";
         }
@@ -432,7 +453,7 @@
     }
 
     // ======================================
-    // VALIDAR PRODUCTOS Y STOCK ACTUAL
+    // VALIDAR PRODUCTOS Y STOCK
     // ======================================
 
     function validarDetalle() {
@@ -442,7 +463,6 @@
             return "Debes agregar al menos un producto.";
         }
 
-        // Volver a leer el stock actual
         const productosActuales = leerDatos(CLAVE_PRODUCTOS);
 
         for (const fila of seleccionados) {
@@ -454,10 +474,12 @@
                 return `El producto ${fila.producto.nombre} ya no está disponible.`;
             }
 
-            if (!Number.isSafeInteger(fila.cantidad) ||
+            if (
+                !Number.isSafeInteger(fila.cantidad) ||
                 fila.cantidad < 1 ||
-                fila.cantidad > actual.stock) {
-
+                fila.cantidad > 100 ||
+                fila.cantidad > Number(actual.stock)
+            ) {
                 return `Stock insuficiente para ${actual.nombre}.`;
             }
         }
@@ -472,19 +494,20 @@
     function guardarPedido(evento) {
         evento.preventDefault();
 
-        mostrarError("");
+        mostrarError("", "cliente");
+        mostrarError("", "detalle");
 
         const errorCliente = validarCliente();
 
         if (errorCliente) {
-            mostrarError(errorCliente);
+            mostrarError(errorCliente, "cliente");
             return;
         }
 
         const errorDetalle = validarDetalle();
 
         if (errorDetalle) {
-            mostrarError(errorDetalle);
+            mostrarError(errorDetalle, "detalle");
             return;
         }
 
@@ -495,19 +518,21 @@
             correo: obtenerElemento("clienteCorreo").value.trim()
         };
 
+        const productosActuales = leerDatos(CLAVE_PRODUCTOS);
+
         const items = filas
             .filter(f => f.producto)
             .map(f => {
-                const actual = leerDatos(CLAVE_PRODUCTOS).find(
+                const actual = productosActuales.find(
                     p => String(p.id) === String(f.producto.id)
                 );
 
                 return {
                     productoId: String(actual.id),
                     nombre: actual.nombre,
-                    precio: actual.precio,
+                    precio: Number(actual.precio),
                     cantidad: f.cantidad,
-                    subtotal: actual.precio * f.cantidad
+                    subtotal: Number(actual.precio) * f.cantidad
                 };
             });
 
@@ -552,59 +577,74 @@
             console.error(error);
 
             mostrarError(
-                "No fue posible guardar el pedido. Revisa el almacenamiento."
+                "No fue posible guardar el pedido. Revisa el almacenamiento.",
+                "cliente"
             );
         }
     }
 
     // ======================================
-    // MENSAJES Y LIMPIEZA
+    // MENSAJES
     // ======================================
 
-    function mostrarError(mensaje) {
-        obtenerElemento("errorProductos").textContent = mensaje;
-        obtenerElemento("mensajePedido").textContent = "";
+    function mostrarError(mensaje, tipo) {
+        const destino = tipo === "detalle"
+            ? obtenerElemento("errorProductos")
+            : obtenerElemento("mensajePedido");
+
+        if (destino) {
+            destino.textContent = mensaje;
+        }
     }
+
+    // ======================================
+    // LIMPIAR FORMULARIO
+    // ======================================
 
     function limpiarFormulario() {
-        obtenerElemento("formPedido").reset();
+        const formulario = obtenerElemento("formPedido");
+        const tabla = obtenerElemento("filasProductos");
+
+        if (!formulario || !tabla) return;
+
+        formulario.reset();
 
         filas = [];
-        obtenerElemento("filasProductos").innerHTML = "";
+        tabla.innerHTML = "";
 
-        agregarFila();
+        for (let i = 0; i < 5; i++) {
+            agregarFila();
+        }
 
-        mostrarError("");
+        mostrarError("", "cliente");
+        mostrarError("", "detalle");
+
         calcularTotal();
     }
-   // Permitir que auth.js inicie el módulo
-// después de cargar pedidos.html
-window.iniciarModuloPedidos = iniciar;
 
-// Iniciar cuando corresponda
-iniciar();
+    // Permitir que auth.js inicie el módulo
+    window.iniciarModuloPedidos = iniciar;
+
+    // Cargar la vista de pedidos dentro del dashboard
+    window.cargarVistaPedidos = function (contenedor) {
+        fetch("pedidos.html")
+            .then(respuesta => {
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo cargar pedidos.html");
+                }
+
+                return respuesta.text();
+            })
+            .then(html => {
+                contenedor.innerHTML = html;
+                iniciar();
+            })
+            .catch(error => {
+                console.error(error);
+
+                contenedor.innerHTML =
+                    "<p>No se pudo cargar el módulo de pedidos.</p>";
+            });
+    };
 
 })();
-// Cargar la vista de pedidos dentro del dashboard
-function cargarVistaPedidos(contenedor) {
-
-    fetch("pedidos.html")
-        .then(respuesta => {
-            if (!respuesta.ok) {
-                throw new Error("No se pudo cargar pedidos.html");
-            }
-
-            return respuesta.text();
-        })
-        .then(html => {
-            contenedor.innerHTML = html;
-
-            window.iniciarModuloPedidos();
-        })
-        .catch(error => {
-            console.error(error);
-
-            contenedor.innerHTML =
-                "<p>No se pudo cargar el módulo de pedidos.</p>";
-        });
-}
