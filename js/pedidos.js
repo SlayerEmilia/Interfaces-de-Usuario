@@ -40,7 +40,9 @@
     function iniciar() {
         const formulario = obtenerElemento("formPedido");
 
-        if (!formulario) return;
+        if (!formulario || formulario.dataset.iniciado === "true") return;
+
+        formulario.dataset.iniciado = "true";
 
         productos = leerDatos(CLAVE_PRODUCTOS)
             .filter(p => p.habilitado !== false && Number(p.stock) > 0);
@@ -57,7 +59,6 @@
             limpiarFormulario
         );
 
-        // Crear cinco filas iniciales
         for (let i = 0; i < 5; i++) {
             agregarFila();
         }
@@ -165,9 +166,7 @@
         selector.innerHTML =
             '<option value="">Seleccionar producto</option>';
 
-        if (texto.trim().length < 3) {
-            return;
-        }
+        if (texto.trim().length < 3) return;
 
         const busqueda = texto.trim().toLowerCase();
 
@@ -349,8 +348,7 @@
         const elementoTotal = obtenerElemento("totalPedido");
 
         if (elementoTotal) {
-            elementoTotal.textContent =
-                "$" + formatearPrecio(total);
+            elementoTotal.value = "$" + formatearPrecio(total);
         }
     }
 
@@ -430,6 +428,7 @@
         const run = obtenerElemento("clienteRun").value.trim();
         const telefono = obtenerElemento("clienteTelefono").value.trim();
         const correo = obtenerElemento("clienteCorreo").value.trim();
+        const direccion = obtenerElemento("clienteDireccion").value.trim();
 
         if (nombre.length < 3 ||
             nombre.length > 255 ||
@@ -447,6 +446,10 @@
 
         if (!validarCorreo(correo)) {
             return "Ingresa un correo electrónico válido.";
+        }
+
+        if (direccion.length < 3 || direccion.length > 255) {
+            return "Ingresa una dirección válida.";
         }
 
         return null;
@@ -515,7 +518,8 @@
             nombre: obtenerElemento("clienteNombre").value.trim(),
             run: obtenerElemento("clienteRun").value.trim(),
             telefono: obtenerElemento("clienteTelefono").value.trim(),
-            correo: obtenerElemento("clienteCorreo").value.trim()
+            correo: obtenerElemento("clienteCorreo").value.trim(),
+            direccion: obtenerElemento("clienteDireccion").value.trim()
         };
 
         const productosActuales = leerDatos(CLAVE_PRODUCTOS);
@@ -553,6 +557,7 @@
         const confirmacion = window.confirm(
             `¿Confirmas el pedido?\n\n` +
             `Cliente: ${cliente.nombre}\n` +
+            `Dirección: ${cliente.direccion}\n` +
             `Productos: ${items.length}\n` +
             `Total: $${formatearPrecio(total)}`
         );
@@ -622,10 +627,16 @@
         calcularTotal();
     }
 
-    // Permitir que auth.js inicie el módulo
+    // ======================================
+    // PERMITIR QUE AUTH.JS INICIE EL MODULO
+    // ======================================
+
     window.iniciarModuloPedidos = iniciar;
 
-    // Cargar la vista de pedidos dentro del dashboard
+    // ======================================
+    // CARGAR VISTA DE PEDIDOS
+    // ======================================
+
     window.cargarVistaPedidos = function (contenedor) {
         fetch("pedidos.html")
             .then(respuesta => {
