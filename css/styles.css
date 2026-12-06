@@ -1,5 +1,4 @@
-  
-* {
+ {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -18,7 +17,6 @@ body {
     padding: 20px;
     min-height: 100vh;
 }
-
 .caja-instrucciones {
     background: white;
     border: 1px solid #ddd;
@@ -66,7 +64,6 @@ body {
     flex-direction: column;
     min-height: calc(100vh - 40px);
 }
-
 .encabezado {
     background: #d62828;
     color: white;
@@ -310,8 +307,6 @@ body {
 .contenido-vista h2 {
     margin-bottom: 12px;
 }
-
-/* Pie de página */
 .pie-pagina {
     background: #d62828;
     color: white;
@@ -340,49 +335,6 @@ body {
     cursor: pointer;
 }
 
-/* Redes sociales */
-.redes-y-copyright {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12px;
-}
-
-.redes-sociales {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 20px;
-}
-
-.redes-sociales a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    color: white;
-    opacity: 0.9;
-    transition: opacity 0.2s ease, transform 0.2s ease;
-    text-decoration: none;
-}
-
-.redes-sociales a:hover {
-    opacity: 1;
-    transform: translateY(-3px);
-}
-
-.redes-sociales svg {
-    display: block;
-    width: 18px;
-    height: 18px;
-}
-
-.pie-pagina .copyright {
-    margin: 0;
-}
-
-/* Ventana de bloqueo */
 .fondo-modal {
     position: fixed;
     inset: 0;
@@ -434,7 +386,6 @@ body {
     display: none !important;
 }
 
-/* Adaptación para pantallas pequeñas */
 @media (max-width: 900px) {
     .contenedor {
         display: block;
@@ -457,9 +408,76 @@ body {
         flex-direction: column;
         text-align: center;
     }
+}
 
-    .redes-y-copyright {
-        align-items: center;
+/* CORRECCIONES SUPERGATO */
+
+.menu-footer a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.menu-footer a:hover {
+    color: #f4c430;
+    text-decoration: underline;
+}
+
+.tarjeta-dashboard {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 22px;
+    cursor: pointer;
+    text-align: left;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.tarjeta-dashboard:hover {
+    background: #fff6d7;
+    border-color: #d62828;
+    color: #d62828;
+}
+
+body.logueado .contenedor {
+    display: block;
+    padding: 0;
+}
+
+body.logueado .instrucciones {
+    display: none;
+}
+
+body.logueado .aplicacion {
+    min-height: 100vh;
+    border-radius: 0;
+}
+
+body.logueado .dashboard {
+    min-height: 370px;
+}
+
+@media (max-width: 700px) {
+    .encabezado {
+        padding: 12px 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .navegacion {
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .dashboard {
+        padding: 25px 15px;
+    }
+
+    .menu-footer {
+        flex-wrap: wrap;
+        justify-content: center;
     }
 }
 
