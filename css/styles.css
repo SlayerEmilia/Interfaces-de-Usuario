@@ -409,3 +409,75 @@ body {
         text-align: center;
     }
 }
+
+/* CORRECCIONES SUPERGATO */
+
+.menu-footer a {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.menu-footer a:hover {
+    color: #f4c430;
+    text-decoration: underline;
+}
+
+.tarjeta-dashboard {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 22px;
+    cursor: pointer;
+    text-align: left;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.tarjeta-dashboard:hover {
+    background: #fff6d7;
+    border-color: #d62828;
+    color: #d62828;
+}
+
+body.logueado .contenedor {
+    display: block;
+    padding: 0;
+}
+
+body.logueado .instrucciones {
+    display: none;
+}
+
+body.logueado .aplicacion {
+    min-height: 100vh;
+    border-radius: 0;
+}
+
+body.logueado .dashboard {
+    min-height: 370px;
+}
+
+@media (max-width: 700px) {
+    .encabezado {
+        padding: 12px 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .navegacion {
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .dashboard {
+        padding: 25px 15px;
+    }
+
+    .menu-footer {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
