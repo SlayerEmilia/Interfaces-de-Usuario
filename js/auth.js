@@ -85,6 +85,7 @@ document.getElementById("btnCerrarModal").addEventListener("click", () => {
 
 function crearMenu() {
     const menu = document.getElementById("menuNavegacion");
+
     menu.innerHTML = "";
 
     opciones[sesion.perfil].forEach(pagina => {
@@ -92,6 +93,7 @@ function crearMenu() {
 
         const enlace = document.createElement("button");
         enlace.textContent = pagina;
+
         enlace.addEventListener("click", () => navegar(id));
 
         menu.appendChild(enlace);
@@ -194,6 +196,7 @@ function mostrarDashboard() {
                 if (!r.ok) {
                     throw new Error("No se pudo cargar pedidos.html");
                 }
+
                 return r.text();
             })
             .then(html => {
@@ -203,6 +206,7 @@ function mostrarDashboard() {
             .catch(e => {
                 contenido.textContent =
                     "No se pudo cargar el formulario de pedidos.";
+
                 console.error(e);
             });
 
