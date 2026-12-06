@@ -341,6 +341,7 @@ body {
     cursor: pointer;
 }
 
+
 /* Redes sociales */
 .redes-y-copyright {
     display: flex;
@@ -382,6 +383,7 @@ body {
 .pie-pagina .copyright {
     margin: 0;
 }
+
 
 /* Ventana de bloqueo */
 .fondo-modal {
