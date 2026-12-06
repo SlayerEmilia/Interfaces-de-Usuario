@@ -1,110 +1,54 @@
+<section class="riu-productos">
+  <header class="riu-titulo">
+    <div><p>SUPERGATO · ADMINISTRACIÓN</p><h2>Productos</h2><span>Listado de productos registrados</span></div>
+  </header>
 
-<section class="gestion-pedidos">
-
-  <div class="gp-encabezado">
-    <div>
-      <p class="gp-ceja">FLUJO OPERACIONAL</p>
-      <h2>Procesamiento de pedidos</h2>
-      <p>Completa las dos etapas para autorizar y derivar un pedido.</p>
-    </div>
-    <span class="gp-etapa-indicador" id="gp-etapa-indicador">
-      ETAPA 1 DE 2
-    </span>
-  </div>
-
-  <div class="gp-pasos">
-    <div class="gp-paso activo" id="gp-paso-1">
-      <span>1</span>
-      <div>
-        <strong>Validación</strong>
-        <small>Vistos buenos</small>
+  <div id="formularioProducto" class="riu-form-panel" hidden>
+    <h3 id="tituloFormulario">Ingresar Producto</h3>
+    <form id="formProducto">
+      <input type="hidden" id="productoId">
+      <div class="riu-form-grid">
+        <label>Producto Número<input id="numeroProducto" type="text" readonly></label>
+        <label>Nombre<input id="nombreProducto" type="text" maxlength="255" required></label>
+        <label>Cantidad<input id="stockProducto" type="number" min="0" step="1" required></label>
+        <label>Valor<input id="precioProducto" type="number" min="0" step="1" required></label>
+        <label>Estado<select id="estadoProducto" required>
+          <option value="Habilitado">Habilitado</option>
+          <option value="Deshabilitado">Deshabilitado</option>
+        </select></label>
       </div>
-    </div>
-
-    <div class="gp-paso" id="gp-paso-2">
-      <span>2</span>
-      <div>
-        <strong>Derivación</strong>
-        <small>Producción o Bodega</small>
+      <p id="errorProducto" class="riu-error" role="alert"></p>
+      <div class="riu-actions">
+        <button type="button" class="riu-btn riu-light" id="btnBorrarProducto">Borrar</button>
+        <span></span>
+        <button type="button" class="riu-btn riu-light" id="btnVolverProducto">Volver</button>
+        <button type="submit" class="riu-btn riu-primary" id="btnGuardarProducto">Guardar</button>
       </div>
-    </div>
+    </form>
   </div>
 
-  <div class="gp-panel gp-seleccion-proceso">
-    <label for="gp-pedido-proceso">Pedido a procesar</label>
-
-    <select id="gp-pedido-proceso">
-      <option value="">Selecciona un pedido pendiente</option>
-    </select>
-
-    <div id="gp-resumen-proceso" class="gp-resumen-proceso">
-      Selecciona un pedido para ver su detalle.
-    </div>
+  <div class="riu-table-wrap">
+    <table class="riu-table">
+      <thead><tr>
+        <th>Seleccionar</th><th>PRODUCTO_NUMERO</th><th>NOMBRE</th>
+        <th>CANTIDAD</th><th>VALOR</th><th>ESTADO</th>
+      </tr></thead>
+      <tbody id="listaProductos"></tbody>
+    </table>
+  </div>
+  <p id="mensajeProductos" class="riu-message" role="status"></p>
+  <div class="riu-actions riu-list-actions">
+    <button type="button" class="riu-btn riu-primary" id="btnNuevoProducto">Ingresar</button>
+    <button type="button" class="riu-btn riu-light" id="btnEditarProducto" disabled>Editar</button>
+    <button type="button" class="riu-btn riu-danger" id="btnEliminarProducto" disabled>Eliminar</button>
   </div>
 
-  <section id="gp-etapa-validacion" class="gp-panel" hidden>
-    <p class="gp-ceja">ETAPA 1 · APROBACIONES</p>
-    <h3>Vistos buenos del pedido</h3>
-    <p>Ambos vistos buenos deben quedar aprobados para avanzar.</p>
-
-    <div class="gp-form-grid">
-      <label>
-        Visto bueno de Administración
-        <select id="gp-vb-administracion">
-          <option value="Pendiente">Pendiente</option>
-          <option value="Aprobado">Aprobado</option>
-          <option value="Rechazado">Rechazado</option>
-        </select>
-      </label>
-
-      <label>
-        Visto bueno de Stock
-        <select id="gp-vb-stock">
-          <option value="Pendiente">Pendiente</option>
-          <option value="Aprobado">Aprobado</option>
-          <option value="Rechazado">Rechazado</option>
-        </select>
-      </label>
+  <dialog id="modalProducto" class="riu-dialog">
+    <h3 id="tituloModalProducto">Confirmar acción</h3>
+    <p id="textoModalProducto"></p>
+    <div class="riu-actions">
+      <button type="button" class="riu-btn riu-light" id="btnCancelarModalProducto">Cancelar</button>
+      <button type="button" class="riu-btn riu-primary" id="btnAceptarModalProducto">Confirmar</button>
     </div>
-
-    <div class="gp-acciones">
-      <button type="button" id="gp-guardar-validacion" class="gp-principal">
-        Guardar vistos buenos y continuar
-      </button>
-    </div>
-  </section>
-
-  <section id="gp-etapa-derivacion" class="gp-panel" hidden>
-    <p class="gp-ceja">ETAPA 2 · DESTINO</p>
-    <h3>Enviar pedido</h3>
-    <p>Indica el área que recibirá el pedido aprobado.</p>
-
-    <label class="gp-destino-label">
-      Destino
-      <select id="gp-destino">
-        <option value="">Selecciona destino</option>
-        <option value="Producción">Producción</option>
-        <option value="Bodega">Bodega</option>
-      </select>
-    </label>
-
-    <div class="gp-aviso">
-      El pedido quedará marcado como enviado y conservará su destino en el registro.
-    </div>
-
-    <div class="gp-acciones">
-      <button type="button" id="gp-volver-validacion" class="gp-secundario">
-        Volver a etapa 1
-      </button>
-
-      <button type="button" id="gp-enviar-destino" class="gp-principal">
-        Confirmar envío
-      </button>
-    </div>
-  </section>
-
-  <p id="gp-mensaje-proceso" class="gp-mensaje" role="status"></p>
-
+  </dialog>
 </section>
-
-    
