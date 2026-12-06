@@ -19,21 +19,21 @@
                     <label for="clienteNombre">Nombre completo *</label>
                     <input id="clienteNombre" type="text"
                            placeholder="Ej: María González"
-                           maxlength="100" required>
+                           maxlength="255" required>
                 </div>
 
                 <div class="pedido-campo">
                     <label for="clienteRun">RUN *</label>
                     <input id="clienteRun" type="text"
                            placeholder="Ej: 12345678-9"
-                           maxlength="12" required>
+                           maxlength="255" required>
                 </div>
 
                 <div class="pedido-campo">
                     <label for="clienteTelefono">Teléfono *</label>
                     <input id="clienteTelefono" type="tel"
                            placeholder="Ej: +56912345678"
-                           required>
+                           maxlength="12" required>
                 </div>
 
                 <div class="pedido-campo">
@@ -41,6 +41,13 @@
                     <input id="clienteCorreo" type="email"
                            placeholder="correo@ejemplo.cl"
                            required>
+                </div>
+
+                <div class="pedido-campo">
+                    <label for="clienteDireccion">Dirección *</label>
+                    <input id="clienteDireccion" type="text"
+                           placeholder="Ej: Calle 123, Linares"
+                           maxlength="255" required>
                 </div>
 
             </div>
@@ -88,8 +95,9 @@
             <h3>3. Resumen del pedido</h3>
 
             <div class="pedido-total">
-                <span>Total a pagar:</span>
-                <strong id="totalPedido">$0</strong>
+                <label for="totalPedido">Total a pagar:</label>
+                <input id="totalPedido" type="text"
+                       value="$0" disabled>
             </div>
         </section>
 
@@ -110,3 +118,4 @@
     </form>
 
 </section>
+
