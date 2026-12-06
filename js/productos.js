@@ -1,494 +1,159 @@
+/* RIU 6 · Productos. Conserva productosSupergato y la estructura usada por pedidos.js. */
+(() => {
+  "use strict";
+  const KEY = "productosSupergato";
+  let productos = [], seleccionado = null, accionPendiente = null;
 
-// ========================================
-// MODULO DE PRODUCTOS - SUPERGATO
-// Integrante 3
-// ========================================
+  const $ = id => document.getElementById(id);
+  const leer = key => {
+    try { const x = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(x) ? x : []; }
+    catch { return []; }
+  };
+  const guardar = () => localStorage.setItem(KEY, JSON.stringify(productos));
+  const numero = p => p.numero || p.productoNumero || p.id;
+  const stock = p => Number(p.stock ?? p.cantidad ?? 0);
+  const valor = p => Number(p.precio ?? p.valor ?? 0);
+  const usadoEnPedidos = id => leer("pedidosSupergato").some(p => {
+    const detalles = [...(p.items || []), ...(p.productos || []), ...(p.detalles || [])];
+    return detalles.some(d => String(d.productoId ?? d.productId ?? d.idProducto ?? d.id ?? "") === String(id));
+  });
+  const estado = p => (p.habilitado !== false && stock(p) > 0) ? "Habilitado" : "Deshabilitado";
+  const formato = n => "$" + Number(n || 0).toLocaleString("es-CL");
 
-const CLAVE_PRODUCTOS = "productosSupergato";
+  window.cargarVistaProductos = contenedor => {
+    fetch("productos.html").then(r => { if (!r.ok) throw Error("No se pudo cargar productos.html"); return r.text(); })
+      .then(html => { contenedor.innerHTML = html; iniciar(); })
+      .catch(e => { contenedor.textContent = "No se pudo cargar Productos."; console.error(e); });
+  };
 
-// Obtener productos guardados
-function obtenerProductos() {
-    try {
-        return JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS)) || [];
-    } catch {
-        return [];
+  function iniciar() {
+    productos = leer(KEY); seleccionado = null;
+    $("formProducto").addEventListener("submit", guardarProducto);
+    $("btnNuevoProducto").addEventListener("click", nuevo);
+    $("btnEditarProducto").addEventListener("click", () => { if (seleccionado !== null) editar(seleccionado); });
+    $("btnEliminarProducto").addEventListener("click", () => pedirConfirmacion("eliminar"));
+    $("btnBorrarProducto").addEventListener("click", () => pedirConfirmacion("borrar"));
+    $("btnVolverProducto").addEventListener("click", () => pedirConfirmacion("volver"));
+    $("btnCancelarModalProducto").addEventListener("click", () => $("modalProducto").close());
+    $("btnAceptarModalProducto").addEventListener("click", ejecutarConfirmacion);
+    $("stockProducto").addEventListener("input", validarEstado);
+    $("estadoProducto").addEventListener("change", validarEstado);
+    render();
+  }
+
+  function siguienteNumero() {
+    const max = productos.reduce((m,p) => Math.max(m, Number(String(numero(p)).replace(/\D/g,"")) || 0), 0);
+    return "PROD-" + String(max + 1).padStart(4,"0");
+  }
+
+  function render() {
+    const tbody = $("listaProductos"); tbody.replaceChildren();
+    if (!productos.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 6; td.textContent = "No hay productos registrados."; tr.append(td); tbody.append(tr);
     }
-}
+    productos.forEach(p => {
+      const tr = document.createElement("tr");
+      if (String(p.id) === String(seleccionado)) tr.classList.add("seleccionado");
+      const tdSel = document.createElement("td"), check = document.createElement("input");
+      check.type = "checkbox"; check.checked = String(p.id) === String(seleccionado);
+      check.setAttribute("aria-label", "Seleccionar " + (p.nombre || "producto"));
+      check.addEventListener("change", () => { seleccionado = check.checked ? p.id : null; render(); });
+      tdSel.append(check); tr.append(tdSel);
+      [numero(p), p.nombre || "", stock(p), formato(valor(p)), estado(p)].forEach(v => {
+        const td = document.createElement("td"); td.textContent = v; tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    $("btnEditarProducto").disabled = seleccionado === null;
+    $("btnEliminarProducto").disabled = seleccionado === null;
+  }
 
-// Guardar productos
-function guardarProductos(productos) {
-    localStorage.setItem(
-        CLAVE_PRODUCTOS,
-        JSON.stringify(productos)
-    );
-}
+  function nuevo() {
+    limpiar(); $("tituloFormulario").textContent = "Ingresar Producto";
+    $("numeroProducto").value = siguienteNumero();
+    $("formularioProducto").hidden = false;
+    $("formularioProducto").scrollIntoView({behavior:"smooth", block:"start"});
+  }
 
-// Referencias del formulario
-let productosActuales = [];
+  function editar(id) {
+    const p = productos.find(x => String(x.id) === String(id)); if (!p) return;
+    $("productoId").value = p.id; $("numeroProducto").value = numero(p);
+    $("nombreProducto").value = p.nombre || ""; $("stockProducto").value = stock(p);
+    $("precioProducto").value = valor(p); $("estadoProducto").value = estado(p);
+    $("tituloFormulario").textContent = "Editar Producto";
+    $("formularioProducto").hidden = false;
+    validarEstado();
+    $("formularioProducto").scrollIntoView({behavior:"smooth", block:"start"});
+  }
 
-function cargarVistaProductos(contenedor) {
+  function validarEstado() {
+    const id = $("productoId").value, p = productos.find(x => String(x.id) === String(id));
+    const enUso = !!(p && usadoEnPedidos(p.id));
+    const cero = Number($("stockProducto").value) === 0;
+    const selector = $("estadoProducto"), deshabilitado = selector.querySelector('option[value="Deshabilitado"]');
+    if (cero) { selector.value = "Deshabilitado"; selector.disabled = true; }
+    else { selector.disabled = false; deshabilitado.disabled = enUso && p.habilitado !== false; }
+    if (deshabilitado.disabled && selector.value === "Deshabilitado") selector.value = "Habilitado";
+    $("precioProducto").disabled = selector.value === "Deshabilitado" || enUso;
+  }
 
-    fetch("productos.html")
-        .then(respuesta => {
-            if (!respuesta.ok) {
-                throw new Error("No se pudo cargar productos.html");
-            }
-            return respuesta.text();
-        })
-        .then(html => {
-            contenedor.innerHTML = html;
+  function guardarProducto(e) {
+    e.preventDefault(); $("errorProducto").textContent = "";
+    const id = $("productoId").value, nombre = $("nombreProducto").value.trim();
+    const cantidad = Number($("stockProducto").value), precio = Number($("precioProducto").value);
+    const p = productos.find(x => String(x.id) === String(id)), enUso = !!(p && usadoEnPedidos(p.id));
+    const estadoElegido = $("stockProducto").value === "0" ? "Deshabilitado" : $("estadoProducto").value;
+    if (!nombre) return error("Ingresa el nombre del producto.");
+    if (!Number.isSafeInteger(cantidad) || cantidad < 0) return error("Cantidad debe ser entero mayor o igual a cero.");
+    if (!Number.isSafeInteger(precio) || precio < 0) return error("Valor debe ser entero mayor o igual a cero.");
+    if (p && enUso && precio !== valor(p)) return error("No puedes cambiar el valor: el producto está usado en pedidos o histórico.");
+    if (p && enUso && p.habilitado !== false && estadoElegido === "Deshabilitado" && cantidad > 0)
+      return error("No puedes deshabilitar un producto que está siendo usado en pedidos.");
+    if (productos.some(x => String(x.id) !== String(id) && String(x.nombre).toLowerCase() === nombre.toLowerCase()))
+      return error("Ya existe un producto con ese nombre.");
 
-            iniciarModuloProductos();
-        })
-        .catch(error => {
-            contenedor.innerHTML =
-                "<p>No se pudo cargar el módulo de productos.</p>";
-
-            console.error(error);
-        });
-}
-
-// Inicializar módulo
-function iniciarModuloProductos() {
-
-    productosActuales = obtenerProductos();
-
-    document.getElementById("formProducto")
-        .addEventListener("submit", guardarProducto);
-
-    document.getElementById("btnNuevoProducto")
-        .addEventListener("click", nuevoProducto);
-
-    document.getElementById("btnCancelarProducto")
-        .addEventListener("click", cancelarFormulario);
-
-    document.getElementById("buscarProducto")
-        .addEventListener("input", buscarProductos);
-
-    mostrarProductos();
-}
-
-// ========================================
-// REGISTRAR PRODUCTO
-// ========================================
-
-function guardarProducto(evento) {
-
-    evento.preventDefault();
-
-    const id = document.getElementById("productoId").value;
-
-    const nombre = document.getElementById("nombreProducto")
-        .value.trim();
-
-    const categoria = document.getElementById("categoriaProducto")
-        .value.trim();
-
-    const precio = Number(
-        document.getElementById("precioProducto").value
-    );
-
-    const stock = Number(
-        document.getElementById("stockProducto").value
-    );
-
-    const descripcion = document.getElementById("descripcionProducto")
-        .value.trim();
-
-    const error = document.getElementById("errorProducto");
-
-    error.textContent = "";
-
-    // Validar nombre
-    if (!nombre || !categoria) {
-        error.textContent = "Completa el nombre y la categoría.";
-        return;
-    }
-
-    // Validar precio
-    if (!Number.isSafeInteger(precio) || precio < 0) {
-        error.textContent = "El precio debe ser un número entero no negativo.";
-        return;
-    }
-
-    // Validar stock
-    if (!Number.isSafeInteger(stock) || stock < 0) {
-        error.textContent = "El stock debe ser un entero no negativo.";
-        return;
-    }
-
-    // Evitar nombres repetidos
-    const repetido = productosActuales.some(producto =>
-        producto.nombre.toLowerCase() === nombre.toLowerCase()
-        && producto.id !== id
-    );
-
-    if (repetido) {
-        error.textContent = "Ya existe un producto con ese nombre.";
-        return;
-    }
-
-    if (id) {
-
-        // EDITAR PRODUCTO
-
-        const indice = productosActuales.findIndex(
-            producto => producto.id === id
-        );
-
-        if (indice === -1) {
-            error.textContent = "No se encontró el producto.";
-            return;
-        }
-
-        const productoAnterior = productosActuales[indice];
-
-        productosActuales[indice] = {
-            ...productoAnterior,
-            nombre,
-            categoria,
-            precio,
-            stock,
-            descripcion
-        };
-
-        mostrarMensaje("Producto actualizado correctamente.");
-
+    const habilitado = cantidad > 0 && estadoElegido === "Habilitado";
+    if (p) {
+      Object.assign(p, {nombre, stock:cantidad, cantidad, precio, valor:precio, habilitado});
     } else {
-
-        // REGISTRAR PRODUCTO
-
-        const nuevo = {
-            id: Date.now().toString(),
-            nombre,
-            categoria,
-            precio,
-            stock,
-            descripcion,
-            habilitado: true
-        };
-
-        productosActuales.push(nuevo);
-
-        mostrarMensaje("Producto registrado correctamente.");
+      const nuevoId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      productos.push({id:nuevoId, numero:$("numeroProducto").value, nombre, stock:cantidad, cantidad, precio, valor:precio, habilitado});
     }
-
-    guardarProductos(productosActuales);
-
-    mostrarProductos();
-    cancelarFormulario();
-}
-
-// ========================================
-// MOSTRAR PRODUCTOS
-// ========================================
-
-function mostrarProductos(lista = productosActuales) {
-
-    const cuerpo = document.getElementById("listaProductos");
-
-    cuerpo.innerHTML = "";
-
-    if (lista.length === 0) {
-
-        cuerpo.innerHTML = `
-            <tr>
-                <td colspan="7">
-                    No se encontraron productos.
-                </td>
-            </tr>
-        `;
-
-        actualizarResumen();
-        return;
+    guardar(); seleccionado = null; render(); limpiar();
+    $("mensajeProductos").textContent = "Producto guardado correctamente.";
+  }
+  function error(msg) { $("errorProducto").textContent = msg; }
+  function limpiar() {
+    $("formProducto").reset(); $("productoId").value = ""; $("numeroProducto").value = "";
+    $("precioProducto").disabled = false; $("estadoProducto").disabled = false;
+    $("estadoProducto").querySelector('option[value="Deshabilitado"]').disabled = false;
+    $("formularioProducto").hidden = true; $("errorProducto").textContent = "";
+  }
+  function pedirConfirmacion(accion) {
+    accionPendiente = accion;
+    const textos = {
+      borrar:["Borrar formulario","Se limpiarán los datos ingresados. ¿Deseas continuar?"],
+      volver:["Volver al listado","Se perderán los cambios no guardados. ¿Deseas volver?"],
+      eliminar:["Eliminar producto","¿Confirmas que deseas eliminar el producto seleccionado?"]
+    };
+    $("tituloModalProducto").textContent = textos[accion][0];
+    $("textoModalProducto").textContent = textos[accion][1];
+    $("modalProducto").showModal();
+  }
+  function ejecutarConfirmacion() {
+    $("modalProducto").close();
+    if (accionPendiente === "borrar" || accionPendiente === "volver") limpiar();
+    if (accionPendiente === "eliminar") {
+      const p = productos.find(x => String(x.id) === String(seleccionado));
+      if (!p) return;
+      if (usadoEnPedidos(p.id)) { $("mensajeProductos").textContent = "No se puede eliminar: el producto aparece en pedidos o histórico."; return; }
+      productos = productos.filter(x => String(x.id) !== String(seleccionado));
+      seleccionado = null; guardar(); render();
+      $("mensajeProductos").textContent = "Producto eliminado correctamente.";
     }
-
-    lista.forEach(producto => {
-
-        const fila = document.createElement("tr");
-
-        const datos = [
-            producto.id,
-            producto.nombre,
-            producto.categoria,
-            "$" + producto.precio.toLocaleString("es-CL"),
-            producto.stock
-        ];
-
-        datos.forEach((dato, indice) => {
-
-            const celda = document.createElement("td");
-            celda.textContent = dato;
-
-            if (indice === 4 && producto.stock <= 5) {
-                celda.classList.add("stock-bajo");
-            }
-
-            fila.appendChild(celda);
-        });
-
-        // Estado
-        const celdaEstado = document.createElement("td");
-
-        celdaEstado.textContent = producto.habilitado
-            ? "Habilitado"
-            : "Deshabilitado";
-
-        celdaEstado.className = producto.habilitado
-            ? "estado-habilitado"
-            : "estado-deshabilitado";
-
-        fila.appendChild(celdaEstado);
-
-        // Acciones
-        const celdaAcciones = document.createElement("td");
-
-        const botonEditar = document.createElement("button");
-        botonEditar.textContent = "Editar";
-        botonEditar.className = "btn-editar";
-
-        botonEditar.addEventListener("click", () => {
-            editarProducto(producto.id);
-        });
-
-        const botonEstado = document.createElement("button");
-        botonEstado.textContent = producto.habilitado
-            ? "Deshabilitar"
-            : "Habilitar";
-
-        botonEstado.className = "btn-estado";
-
-        botonEstado.addEventListener("click", () => {
-            cambiarEstado(producto.id);
-        });
-
-        const botonEliminar = document.createElement("button");
-        botonEliminar.textContent = "Eliminar";
-        botonEliminar.className = "btn-eliminar";
-
-        botonEliminar.addEventListener("click", () => {
-            eliminarProducto(producto.id);
-        });
-
-        celdaAcciones.append(
-            botonEditar,
-            botonEstado,
-            botonEliminar
-        );
-
-        fila.appendChild(celdaAcciones);
-
-        cuerpo.appendChild(fila);
-    });
-
-    actualizarResumen();
-}
-
-// ========================================
-// EDITAR PRODUCTO
-// ========================================
-
-function editarProducto(id) {
-
-    const producto = productosActuales.find(
-        elemento => elemento.id === id
-    );
-
-    if (!producto) return;
-
-    document.getElementById("productoId").value = producto.id;
-    document.getElementById("nombreProducto").value = producto.nombre;
-    document.getElementById("categoriaProducto").value = producto.categoria;
-    document.getElementById("precioProducto").value = producto.precio;
-    document.getElementById("stockProducto").value = producto.stock;
-    document.getElementById("descripcionProducto").value =
-        producto.descripcion || "";
-
-    document.getElementById("tituloFormulario").textContent =
-        "Editar producto";
-
-    document.getElementById("btnGuardarProducto").textContent =
-        "Guardar cambios";
-
-    document.getElementById("formularioProducto").hidden = false;
-
-    document.getElementById("formularioProducto")
-        .scrollIntoView({ behavior: "smooth" });
-}
-
-// ========================================
-// ELIMINAR PRODUCTO
-// ========================================
-
-// Revisar si un pedido utiliza un producto.
-// El módulo de pedidos debe compartir esta estructura:
-// pedido.productos = [{ productoId: "ID_DEL_PRODUCTO" }]
-function productoUtilizadoEnPedidos(id) {
-
-    let pedidos = [];
-
-    try {
-        pedidos = JSON.parse(
-            localStorage.getItem("pedidosSupergato")
-        ) || [];
-    } catch {
-        return true; // Ante datos inválidos, impedir eliminación.
-    }
-
-    return pedidos.some(pedido => {
-
-        const detalles = [
-            ...(Array.isArray(pedido.productos) ? pedido.productos : []),
-            ...(Array.isArray(pedido.detalles) ? pedido.detalles : [])
-        ];
-
-        return detalles.some(detalle =>
-            String(
-                detalle.productoId ??
-                detalle.productId ??
-                detalle.idProducto ??
-                ""
-            ) === String(id)
-        );
-    });
-}
-
-function eliminarProducto(id) {
-
-    if (productoUtilizadoEnPedidos(id)) {
-
-        alert(
-            "No se puede eliminar este producto porque está utilizado en un pedido."
-            + " Puedes deshabilitarlo."
-        );
-
-        return;
-    }
-
-    const confirmar = confirm(
-        "¿Estás seguro de eliminar este producto?"
-    );
-
-    if (!confirmar) return;
-
-    productosActuales = productosActuales.filter(
-        producto => producto.id !== id
-    );
-
-    guardarProductos(productosActuales);
-
-    mostrarProductos();
-
-    mostrarMensaje("Producto eliminado correctamente.");
-}
-
-// ========================================
-// HABILITAR Y DESHABILITAR
-// ========================================
-
-function cambiarEstado(id) {
-
-    const indice = productosActuales.findIndex(
-        producto => producto.id === id
-    );
-
-    if (indice === -1) return;
-
-    productosActuales[indice].habilitado =
-        !productosActuales[indice].habilitado;
-
-    guardarProductos(productosActuales);
-
-    mostrarProductos();
-
-    mostrarMensaje("Estado del producto actualizado.");
-}
-
-// ========================================
-// BUSCADOR
-// ========================================
-
-function buscarProductos() {
-
-    const busqueda = document.getElementById("buscarProducto")
-        .value.trim().toLowerCase();
-
-    const filtrados = productosActuales.filter(producto =>
-
-        producto.nombre.toLowerCase().includes(busqueda) ||
-        producto.categoria.toLowerCase().includes(busqueda)
-    );
-
-    mostrarProductos(filtrados);
-}
-
-// ========================================
-// FORMULARIO
-// ========================================
-
-function nuevoProducto() {
-
-    cancelarFormulario();
-
-    document.getElementById("tituloFormulario").textContent =
-        "Registrar producto";
-
-    document.getElementById("formularioProducto").hidden = false;
-
-    document.getElementById("formularioProducto")
-        .scrollIntoView({ behavior: "smooth" });
-
-    document.getElementById("nombreProducto").focus();
-}
-
-function cancelarFormulario() {
-
-    document.getElementById("formProducto").reset();
-
-    document.getElementById("productoId").value = "";
-
-    document.getElementById("formularioProducto").hidden = true;
-
-    document.getElementById("tituloFormulario").textContent =
-        "Registrar producto";
-
-    document.getElementById("btnGuardarProducto").textContent =
-        "Guardar producto";
-
-    document.getElementById("errorProducto").textContent = "";
-}
-
-// ========================================
-// RESUMEN
-// ========================================
-
-function actualizarResumen() {
-
-    document.getElementById("totalProductos").textContent =
-        productosActuales.length;
-
-    document.getElementById("productosHabilitados").textContent =
-        productosActuales.filter(p => p.habilitado).length;
-
-    document.getElementById("productosDeshabilitados").textContent =
-        productosActuales.filter(p => !p.habilitado).length;
-}
-
-// ========================================
-// MENSAJES
-// ========================================
-
-function mostrarMensaje(mensaje) {
-
-    const elemento = document.getElementById("mensajeProductos");
-
-    elemento.textContent = mensaje;
-
-    setTimeout(() => {
-        if (elemento.isConnected) {
-            elemento.textContent = "";
-        }
-    }, 3000);
-}
+    accionPendiente = null;
+  }
+})();
 
 
