@@ -1,108 +1,49 @@
-
-<section class="gestion-pedidos">
-
-  <div class="gp-encabezado">
-    <div>
-      <p class="gp-ceja">FLUJO OPERACIONAL</p>
-      <h2>Procesamiento de pedidos</h2>
-      <p>Completa las dos etapas para autorizar y derivar un pedido.</p>
-    </div>
-    <span class="gp-etapa-indicador" id="gp-etapa-indicador">
-      ETAPA 1 DE 2
-    </span>
-  </div>
-
+<section class="gestion-pedidos gp-procesamiento">
+  <header class="gp-encabezado">
+    <div><p class="gp-ceja">SUPERGATO · ADMINISTRACIÓN</p><h2>Procesamiento de Pedido</h2><p>Revisa un pedido ingresado y define su visto bueno y destino.</p></div>
+    <span class="gp-etapa-indicador" id="gp-etapa-indicador">PASO 1 DE 2</span>
+  </header>
   <div class="gp-pasos">
-    <div class="gp-paso activo" id="gp-paso-1">
-      <span>1</span>
-      <div>
-        <strong>Validación</strong>
-        <small>Vistos buenos</small>
-      </div>
-    </div>
-
-    <div class="gp-paso" id="gp-paso-2">
-      <span>2</span>
-      <div>
-        <strong>Derivación</strong>
-        <small>Producción o Bodega</small>
-      </div>
-    </div>
+    <div class="gp-paso activo" id="gp-paso-1"><span>1</span><div><strong>PASO 1 · Listado</strong><small>Seleccionar un pedido</small></div></div>
+    <div class="gp-paso" id="gp-paso-2"><span>2</span><div><strong>PASO 2 · Visto Bueno</strong><small>Revisar y enviar</small></div></div>
   </div>
 
-  <div class="gp-panel gp-seleccion-proceso">
-    <label for="gp-pedido-proceso">Pedido a procesar</label>
-
-    <select id="gp-pedido-proceso">
-      <option value="">Selecciona un pedido pendiente</option>
-    </select>
-
-    <div id="gp-resumen-proceso" class="gp-resumen-proceso">
-      Selecciona un pedido para ver su detalle.
-    </div>
-  </div>
-
-  <section id="gp-etapa-validacion" class="gp-panel" hidden>
-    <p class="gp-ceja">ETAPA 1 · APROBACIONES</p>
-    <h3>Vistos buenos del pedido</h3>
-    <p>Ambos vistos buenos deben quedar aprobados para avanzar.</p>
-
-    <div class="gp-form-grid">
-      <label>
-        Visto bueno de Administración
-        <select id="gp-vb-administracion">
-          <option value="Pendiente">Pendiente</option>
-          <option value="Aprobado">Aprobado</option>
-          <option value="Rechazado">Rechazado</option>
-        </select>
-      </label>
-
-      <label>
-        Visto bueno de Stock
-        <select id="gp-vb-stock">
-          <option value="Pendiente">Pendiente</option>
-          <option value="Aprobado">Aprobado</option>
-          <option value="Rechazado">Rechazado</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="gp-acciones">
-      <button type="button" id="gp-guardar-validacion" class="gp-principal">
-        Guardar vistos buenos y continuar
-      </button>
-    </div>
+  <section id="gp-paso-listado" class="gp-panel">
+    <h3>Pedidos ingresados</h3>
+    <p>Selecciona un único pedido para procesarlo.</p>
+    <div class="gp-tabla-wrap"><table class="gp-tabla gp-tabla-proceso">
+      <thead><tr><th>Seleccionar</th><th>NUMERO PEDIDO</th><th>NOMBRE COMPLETO</th><th>CORREO</th><th>TELEFONO</th><th>TOTAL</th></tr></thead>
+      <tbody id="gp-lista-proceso"></tbody>
+    </table></div>
+    <p id="gp-mensaje-listado" class="gp-mensaje" role="status"></p>
+    <div class="gp-acciones-finales"><button type="button" id="gp-procesar-seleccionado" class="gp-principal" disabled>Procesar</button></div>
   </section>
 
-  <section id="gp-etapa-derivacion" class="gp-panel" hidden>
-    <p class="gp-ceja">ETAPA 2 · DESTINO</p>
-    <h3>Enviar pedido</h3>
-    <p>Indica el área que recibirá el pedido aprobado.</p>
-
-    <label class="gp-destino-label">
-      Destino
-      <select id="gp-destino">
-        <option value="">Selecciona destino</option>
-        <option value="Producción">Producción</option>
-        <option value="Bodega">Bodega</option>
-      </select>
-    </label>
-
-    <div class="gp-aviso">
-      El pedido quedará marcado como enviado y conservará su destino en el registro.
+  <section id="gp-paso-detalle" class="gp-panel" hidden>
+    <div class="gp-panel-titulo"><div><h3>Detalle del pedido</h3><p>Información de la Vista Pedido en modo solo lectura.</p></div><strong id="gp-numero-pedido-detalle"></strong></div>
+    <div class="gp-detalle-grid">
+      <label>Nombre completo<input id="gp-det-nombre" readonly></label>
+      <label>RUN<input id="gp-det-run" readonly></label>
+      <label>Teléfono<input id="gp-det-telefono" readonly></label>
+      <label>Correo electrónico<input id="gp-det-correo" readonly></label>
+      <label class="gp-ancho-completo">Dirección<input id="gp-det-direccion" readonly></label>
     </div>
-
-    <div class="gp-acciones">
-      <button type="button" id="gp-volver-validacion" class="gp-secundario">
-        Volver a etapa 1
-      </button>
-
-      <button type="button" id="gp-enviar-destino" class="gp-principal">
-        Confirmar envío
-      </button>
+    <h4>Detalle de productos</h4>
+    <div class="gp-tabla-wrap"><table class="gp-tabla">
+      <thead><tr><th>CANTIDAD</th><th>PRODUCTO</th><th>VALOR UNITARIO</th><th>VALOR VENTA</th></tr></thead>
+      <tbody id="gp-det-items"></tbody>
+      <tfoot><tr><th colspan="3">TOTAL</th><th id="gp-det-total">$0</th></tr></tfoot>
+    </table></div>
+    <div class="gp-vistos-buenos">
+      <label>V.B. Administración<select id="gp-vb-administracion"><option value="Pendiente">Pendiente</option><option value="Si">Sí</option><option value="No">No</option></select></label>
+      <label>V.B. Stock<select id="gp-vb-stock"><option value="Pendiente">Pendiente</option><option value="Si">Sí</option><option value="No">No</option></select></label>
+      <label>Enviar<select id="gp-destino" disabled><option value="">Seleccionar destino</option><option value="Producción">Producción</option><option value="Bodega">Bodega</option></select></label>
+    </div>
+    <p id="gp-mensaje-proceso" class="gp-mensaje" role="status"></p>
+    <div class="gp-acciones-finales">
+      <button type="button" id="gp-volver-listado" class="gp-secundario">Volver</button>
+      <button type="button" id="gp-aceptar-proceso" class="gp-principal" disabled>Aceptar</button>
     </div>
   </section>
-
-  <p id="gp-mensaje-proceso" class="gp-mensaje" role="status"></p>
-
 </section>
+
