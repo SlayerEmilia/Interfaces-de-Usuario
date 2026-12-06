@@ -1,5 +1,4 @@
 
-   
 * {
     margin: 0;
     padding: 0;
@@ -341,7 +340,6 @@ body {
     cursor: pointer;
 }
 
-
 /* Redes sociales */
 .redes-y-copyright {
     display: flex;
@@ -383,7 +381,6 @@ body {
 .pie-pagina .copyright {
     margin: 0;
 }
-
 
 /* Ventana de bloqueo */
 .fondo-modal {
@@ -465,4 +462,3 @@ body {
         align-items: center;
     }
 }
-
