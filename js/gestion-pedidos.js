@@ -51,6 +51,373 @@ function gpTexto(elemento, valor) {
     }
 }
 
+
+function gpInicializarProcesamiento() {
+
+    // Elementos de la pantalla de procesamiento
+    const listado = document.getElementById("gp-paso-listado");
+    const detalle = document.getElementById("gp-paso-detalle");
+    const tabla = document.getElementById("gp-lista-proceso");
+    const botonProcesar = document.getElementById("gp-procesar-seleccionado");
+    const botonAceptar = document.getElementById("gp-aceptar-proceso");
+    const botonVolver = document.getElementById("gp-volver-listado");
+
+    const seleccion = {
+        id: null,
+        pedido: null,
+        validado: false
+    };
+
+    // Obtener productos, incluyendo pedidos antiguos.
+    function obtenerItems(pedido) {
+        if (Array.isArray(pedido.items)) return pedido.items;
+        if (Array.isArray(pedido.productos)) return pedido.productos;
+        if (Array.isArray(pedido.detalles)) return pedido.detalles;
+        return [];
+    }
+
+    // Guardar un pedido actualizado.
+    function guardarPedido() {
+        const pedidos = gpLeerPedidos();
+
+        const indice = pedidos.findIndex(
+            p => String(p.id) === String(seleccion.id)
+        );
+
+        if (indice === -1 || gpEsFinalizado(pedidos[indice])) {
+            return false;
+        }
+
+        pedidos[indice] = seleccion.pedido;
+        gpGuardarPedidos(pedidos);
+
+        return true;
+    }
+
+    // Mostrar los pedidos pendientes en la tabla.
+    function cargarListado() {
+
+        const pedidos = gpLeerPedidos().filter(
+            p => !gpEsFinalizado(p)
+        );
+
+        tabla.innerHTML = "";
+        seleccion.id = null;
+        seleccion.pedido = null;
+        seleccion.validado = false;
+
+        botonProcesar.disabled = true;
+
+        if (pedidos.length === 0) {
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+
+            celda.colSpan = 6;
+            celda.textContent = "No hay pedidos pendientes de procesamiento.";
+
+            fila.appendChild(celda);
+            tabla.appendChild(fila);
+            return;
+        }
+
+        pedidos.forEach(pedido => {
+
+            const fila = document.createElement("tr");
+            const cliente = pedido.cliente || {};
+
+            const celdaRadio = document.createElement("td");
+            const radio = document.createElement("input");
+
+            radio.type = "radio";
+            radio.name = "pedido-procesamiento";
+            radio.value = pedido.id;
+
+            radio.addEventListener("change", () => {
+                seleccion.id = pedido.id;
+                botonProcesar.disabled = false;
+
+                tabla.querySelectorAll("tr").forEach(
+                    tr => tr.classList.remove("seleccionado")
+                );
+
+                fila.classList.add("seleccionado");
+            });
+
+            celdaRadio.appendChild(radio);
+            fila.appendChild(celdaRadio);
+
+            const valores = [
+                pedido.id,
+                cliente.nombre || "Sin nombre",
+                cliente.correo || "Sin correo",
+                cliente.telefono || "Sin teléfono",
+                gpFormato(pedido.total)
+            ];
+
+            valores.forEach(valor => {
+                const celda = document.createElement("td");
+                celda.textContent = valor;
+                fila.appendChild(celda);
+            });
+
+            tabla.appendChild(fila);
+        });
+    }
+
+    // Mostrar los datos del pedido seleccionado.
+    function mostrarDetalle(pedido) {
+
+        const cliente = pedido.cliente || {};
+        const items = obtenerItems(pedido);
+
+        document.getElementById("gp-numero-pedido-detalle")
+            .textContent = pedido.id;
+
+        document.getElementById("gp-det-nombre").value =
+            cliente.nombre || "";
+
+        document.getElementById("gp-det-run").value =
+            cliente.run || "";
+
+        document.getElementById("gp-det-telefono").value =
+            cliente.telefono || "";
+
+        document.getElementById("gp-det-correo").value =
+            cliente.correo || "";
+
+        document.getElementById("gp-det-direccion").value =
+            cliente.direccion || "";
+
+        const tbody = document.getElementById("gp-det-items");
+        tbody.innerHTML = "";
+
+        if (items.length === 0) {
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+
+            celda.colSpan = 4;
+            celda.textContent = "Este pedido no tiene productos registrados.";
+
+            fila.appendChild(celda);
+            tbody.appendChild(fila);
+        }
+
+        items.forEach(item => {
+
+            const fila = document.createElement("tr");
+
+            const cantidad = Number(item.cantidad || 0);
+            const precio = Number(item.precio || 0);
+            const subtotal = Number(
+                item.subtotal ?? cantidad * precio
+            );
+
+            [
+                cantidad,
+                item.nombre || "Producto",
+                gpFormato(precio),
+                gpFormato(subtotal)
+            ].forEach(valor => {
+
+                const celda = document.createElement("td");
+                celda.textContent = valor;
+                fila.appendChild(celda);
+
+            });
+
+            tbody.appendChild(fila);
+        });
+
+        document.getElementById("gp-det-total").textContent =
+            gpFormato(pedido.total);
+
+        // Recuperar las aprobaciones anteriores.
+        const vb = pedido.vistosBuenos || {};
+
+        const administracion =
+            vb.administracion === "Aprobado" ? "Si" :
+            vb.administracion === "Si" ? "Si" :
+            vb.administracion === "Rechazado" ? "No" :
+            vb.administracion === "No" ? "No" : "Pendiente";
+
+        const stock =
+            vb.stock === "Aprobado" ? "Si" :
+            vb.stock === "Si" ? "Si" :
+            vb.stock === "Rechazado" ? "No" :
+            vb.stock === "No" ? "No" : "Pendiente";
+
+        document.getElementById("gp-vb-administracion").value =
+            administracion;
+
+        document.getElementById("gp-vb-stock").value = stock;
+
+        document.getElementById("gp-destino").value =
+            pedido.destino || "";
+
+        seleccion.validado =
+            Number(pedido.etapa) >= 2 ||
+            pedido.estado === "Aprobado";
+
+        document.getElementById("gp-destino").disabled =
+            !seleccion.validado;
+
+        botonAceptar.disabled = false;
+
+        botonAceptar.textContent =
+            seleccion.validado ? "Enviar pedido" : "Aceptar";
+
+        gpTexto(
+            document.getElementById("gp-mensaje-proceso"),
+            seleccion.validado
+                ? "Pedido aprobado. Selecciona su destino."
+                : "Revisa los vistos buenos de Administración y Stock."
+        );
+    }
+
+    // Seleccionar un pedido y abrir su detalle.
+    botonProcesar.addEventListener("click", () => {
+
+        if (!seleccion.id) {
+            alert("Primero selecciona un pedido.");
+            return;
+        }
+
+        const pedido = gpLeerPedidos().find(
+            p => String(p.id) === String(seleccion.id)
+        );
+
+        if (!pedido || gpEsFinalizado(pedido)) {
+            alert("El pedido ya no está disponible para procesamiento.");
+            cargarListado();
+            return;
+        }
+
+        seleccion.pedido = pedido;
+
+        listado.hidden = true;
+        detalle.hidden = false;
+
+        mostrarDetalle(pedido);
+    });
+
+    // Volver al listado.
+    botonVolver.addEventListener("click", () => {
+
+        detalle.hidden = true;
+        listado.hidden = false;
+
+        document.getElementById("gp-mensaje-proceso").textContent = "";
+
+        cargarListado();
+    });
+
+    // Aceptar la validación o enviar el pedido.
+    botonAceptar.addEventListener("click", () => {
+
+        if (!seleccion.pedido) return;
+
+        const mensaje = document.getElementById("gp-mensaje-proceso");
+
+        // ETAPA 1: validar Administración y Stock.
+        if (!seleccion.validado) {
+
+            const administracion =
+                document.getElementById("gp-vb-administracion").value;
+
+            const stock =
+                document.getElementById("gp-vb-stock").value;
+
+            if (administracion === "Pendiente" || stock === "Pendiente") {
+                mensaje.textContent =
+                    "Debes completar los dos vistos buenos.";
+                return;
+            }
+
+            if (administracion === "No" || stock === "No") {
+
+                seleccion.pedido.vistosBuenos = {
+                    administracion: administracion === "Si"
+                        ? "Aprobado" : "Rechazado",
+                    stock: stock === "Si"
+                        ? "Aprobado" : "Rechazado"
+                };
+
+                seleccion.pedido.estado = "Rechazado";
+
+                if (!guardarPedido()) {
+                    mensaje.textContent = "No se pudo guardar el rechazo.";
+                    return;
+                }
+
+                mensaje.textContent =
+                    "Pedido rechazado. No puede enviarse a destino.";
+
+                botonAceptar.disabled = true;
+                return;
+            }
+
+            seleccion.pedido.vistosBuenos = {
+                administracion: "Aprobado",
+                stock: "Aprobado"
+            };
+
+            seleccion.pedido.estado = "Aprobado";
+            seleccion.pedido.etapa = 2;
+
+            if (!guardarPedido()) {
+                mensaje.textContent = "No se pudo guardar la aprobación.";
+                return;
+            }
+
+            seleccion.validado = true;
+
+            document.getElementById("gp-destino").disabled = false;
+
+            botonAceptar.textContent = "Enviar pedido";
+
+            mensaje.textContent =
+                "Vistos buenos aprobados. Ahora selecciona Producción o Bodega.";
+
+            return;
+        }
+
+        // ETAPA 2: seleccionar destino.
+        const destino = document.getElementById("gp-destino").value;
+
+        if (!["Producción", "Bodega"].includes(destino)) {
+            mensaje.textContent =
+                "Debes seleccionar Producción o Bodega.";
+            return;
+        }
+
+        if (!confirm(
+            `¿Confirmas el envío del pedido ${seleccion.pedido.id} a ${destino}?`
+        )) {
+            return;
+        }
+
+        seleccion.pedido.destino = destino;
+        seleccion.pedido.estado = "Enviado";
+        seleccion.pedido.etapa = 3;
+        seleccion.pedido.fechaEnvio = new Date().toISOString();
+
+        if (!guardarPedido()) {
+            mensaje.textContent = "No se pudo guardar el envío.";
+            return;
+        }
+
+        mensaje.textContent =
+            `Pedido enviado correctamente a ${destino}.`;
+
+        botonAceptar.disabled = true;
+        document.getElementById("gp-destino").disabled = true;
+    });
+
+    // Inicializar la pantalla.
+    cargarListado();
+}
+
+
 // Comprueba si el pedido ya terminó.
 function gpEsFinalizado(pedido) {
     const estado = String(pedido?.estado || "")
