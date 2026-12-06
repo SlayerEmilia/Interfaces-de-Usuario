@@ -1,216 +1,31 @@
+/* RIU 6 · Diseño centrado en tabla y acciones exigidas */
+.riu-productos{font-family:Arial,sans-serif;color:#292929;padding:10px 0 28px}
+.riu-titulo{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.riu-titulo p{font-size:10px;letter-spacing:1.4px;font-weight:bold;color:#bd252b;margin:0}
+.riu-titulo h2{font-size:26px;margin:6px 0}
+.riu-titulo span{font-size:13px;color:#777}
+.riu-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5e5e5;border-radius:9px;background:#fff}
+.riu-table{width:100%;min-width:720px;border-collapse:collapse}
+.riu-table th,.riu-table td{padding:14px 12px;border-bottom:1px solid #ececec;text-align:left;font-size:13px}
+.riu-table th{background:#f6f4f2;font-size:11px;color:#555;white-space:nowrap}
+.riu-table tbody tr:last-child td{border-bottom:0}
+.riu-table tr.seleccionado{background:#fff8e4}
+.riu-table input[type=checkbox]{width:17px;height:17px;accent-color:#bd252b;cursor:pointer}
+.riu-form-panel{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:20px;margin:0 0 18px}
+.riu-form-panel h3{margin:0 0 16px;font-size:18px}
+.riu-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.riu-form-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:bold}
+.riu-form-grid input,.riu-form-grid select{box-sizing:border-box;width:100%;padding:11px;border:1px solid #d5d5d5;border-radius:7px;font:inherit;background:white}
+.riu-form-grid input[readonly]{background:#f2f2f2;color:#666}
+.riu-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px}
+.riu-actions>span{flex:1}
+.riu-btn{border:0;border-radius:7px;padding:11px 17px;font-size:12px;font-weight:bold;cursor:pointer}
+.riu-btn:disabled{opacity:.4;cursor:not-allowed}
+.riu-primary{background:#bd252b;color:white}.riu-light{background:#eee;color:#292929}.riu-danger{background:#ffe6e6;color:#a51f25}
+.riu-list-actions{justify-content:flex-end;border-top:1px solid #eee;padding-top:15px}
+.riu-error{color:#b32626;font-size:12px;min-height:16px}
+.riu-message{font-size:12px;color:#287a40;min-height:16px}
+.riu-dialog{border:0;border-radius:11px;padding:22px;max-width:390px;width:calc(100% - 40px);box-shadow:0 12px 40px #0003}
+.riu-dialog::backdrop{background:#0007}.riu-dialog p{font-size:13px;color:#666;line-height:1.5}
+@media(max-width:600px){.riu-form-grid{grid-template-columns:1fr}.riu-form-panel{padding:14px}.riu-actions>span{display:none}.riu-list-actions{justify-content:stretch}.riu-list-actions button{flex:1}}
 
-.modulo-productos {
-    width: 100%;
-    padding: 20px;
-    box-sizing: border-box;
-    color: #252525;
-}
-
-.productos-encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    flex-wrap: wrap;
-    margin-bottom: 25px;
-}
-
-.productos-encabezado h2 {
-    margin-bottom: 5px;
-}
-
-.productos-encabezado p {
-    color: #777;
-}
-
-.productos-encabezado button,
-.acciones-formulario button {
-    border: none;
-    padding: 11px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    background: #242424;
-    color: white;
-    font-weight: bold;
-}
-
-.productos-encabezado button:hover,
-.acciones-formulario button:hover {
-    background: #444;
-}
-
-.productos-resumen {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin-bottom: 22px;
-}
-
-.resumen-card {
-    background: white;
-    border: 1px solid #e5e5e5;
-    padding: 20px;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.resumen-card span {
-    color: #777;
-    font-size: 14px;
-}
-
-.resumen-card strong {
-    font-size: 26px;
-}
-
-.productos-buscador {
-    margin-bottom: 20px;
-}
-
-.productos-buscador input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    box-sizing: border-box;
-}
-
-.formulario-producto {
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    padding: 22px;
-    margin-bottom: 25px;
-}
-
-.formulario-producto h3 {
-    margin-top: 0;
-}
-
-.campos-producto {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-}
-
-.campos-producto label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 7px;
-}
-
-.campos-producto input,
-.campos-producto textarea {
-    width: 100%;
-    padding: 11px;
-    border: 1px solid #ccc;
-    border-radius: 7px;
-    box-sizing: border-box;
-    font-family: inherit;
-}
-
-.campo-descripcion {
-    grid-column: 1 / -1;
-}
-
-.acciones-formulario {
-    display: flex;
-    gap: 10px;
-    margin-top: 18px;
-}
-
-.acciones-formulario button:last-child {
-    background: #777;
-}
-
-.error-producto {
-    color: #c62828;
-    font-size: 14px;
-}
-
-.mensaje-productos {
-    margin-top: 15px;
-    color: #287a40;
-}
-
-.tabla-productos-contenedor {
-    overflow-x: auto;
-    background: white;
-    border-radius: 10px;
-    border: 1px solid #e5e5e5;
-}
-
-.tabla-productos {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 750px;
-}
-
-.tabla-productos th,
-.tabla-productos td {
-    padding: 14px;
-    border-bottom: 1px solid #eee;
-    text-align: left;
-}
-
-.tabla-productos th {
-    background: #f5f5f5;
-}
-
-.tabla-productos button {
-    border: none;
-    padding: 7px 10px;
-    border-radius: 5px;
-    margin: 2px;
-    cursor: pointer;
-}
-
-.btn-editar {
-    background: #e5efff;
-    color: #2455a4;
-}
-
-.btn-eliminar {
-    background: #ffe5e5;
-    color: #b32626;
-}
-
-.btn-estado {
-    background: #e8f3e9;
-    color: #287a40;
-}
-
-.estado-habilitado {
-    color: #287a40;
-    font-weight: bold;
-}
-
-.estado-deshabilitado {
-    color: #b32626;
-    font-weight: bold;
-}
-
-.stock-bajo {
-    color: #c62828;
-    font-weight: bold;
-}
-
-@media (max-width: 700px) {
-    .productos-resumen {
-        grid-template-columns: 1fr;
-    }
-
-    .campos-producto {
-        grid-template-columns: 1fr;
-    }
-
-    .campo-descripcion {
-        grid-column: auto;
-    }
-
-    .productos-encabezado {
-        align-items: flex-start;
-    }
-}
