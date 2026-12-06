@@ -1,661 +1,200 @@
+// ========================================
+// MODULO DE PEDIDOS - INTEGRANTE 2
+// Comparte pedidosSupergato con Integrante 4.
+// ========================================
+const CLAVE_PEDIDOS = "pedidosSupergato";
+const CLAVE_PRODUCTOS_PEDIDOS = "productosSupergato";
 
-/* ==========================================
-   SUPERGATO - MODULO DE PEDIDOS
-   RESPONSABLE: INTEGRANTE 2
-   ========================================== */
+function leerPedidos() {
+    try {
+        const datos = JSON.parse(localStorage.getItem(CLAVE_PEDIDOS));
+        return Array.isArray(datos) ? datos : [];
+    } catch {
+        return [];
+    }
+}
 
-(() => {
-    "use strict";
+function guardarPedidos(pedidos) {
+    localStorage.setItem(CLAVE_PEDIDOS, JSON.stringify(pedidos));
+}
 
-    const CLAVE_PRODUCTOS = "productosSupergato";
-    const CLAVE_PEDIDOS = "pedidosSupergato";
+function productosDisponibles() {
+    try {
+        const datos = JSON.parse(localStorage.getItem(CLAVE_PRODUCTOS_PEDIDOS));
+        return Array.isArray(datos) ? datos.filter(p => p.habilitado !== false) : [];
+    } catch {
+        return [];
+    }
+}
 
-    let productos = [];
-    let filas = [];
-    let contadorFilas = 0;
+function validarRun(run) {
+    const limpio = run.replace(/[^0-9kK]/g, "").toUpperCase();
+    if (!/^\d{7,8}[0-9K]$/.test(limpio)) return false;
+    const cuerpo = limpio.slice(0, -1);
+    let suma = 0;
+    let factor = 2;
+    for (let i = cuerpo.length - 1; i >= 0; i--) {
+        suma += Number(cuerpo[i]) * factor;
+        factor = factor === 7 ? 2 : factor + 1;
+    }
+    const resto = 11 - (suma % 11);
+    const dv = resto === 11 ? "0" : resto === 10 ? "K" : String(resto);
+    return dv === limpio.slice(-1);
+}
 
-    const obtenerElemento = id => document.getElementById(id);
+function formatoCLP(valor) {
+    return "$" + Number(valor || 0).toLocaleString("es-CL");
+}
 
-    // ======================================
-    // LECTURA Y ALMACENAMIENTO
-    // ======================================
+function inicializarFormularioPedido() {
+    const formulario = document.getElementById("formPedido");
+    if (!formulario || formulario.dataset.iniciado === "true") return;
+    formulario.dataset.iniciado = "true";
 
-    function leerDatos(clave) {
-        try {
-            const datos = JSON.parse(localStorage.getItem(clave) || "[]");
-            return Array.isArray(datos) ? datos : [];
-        } catch {
-            return [];
-        }
+    const cuerpo = document.getElementById("detallePedido");
+    const datalist = document.getElementById("productosDisponibles");
+    const modal = document.getElementById("modalPedido");
+    let accionConfirmada = null;
+
+    function cargarCatalogo() {
+        if (!datalist) return;
+        datalist.innerHTML = "";
+        productosDisponibles().forEach(producto => {
+            const opcion = document.createElement("option");
+            opcion.value = producto.nombre;
+            datalist.appendChild(opcion);
+        });
     }
 
-    function guardarPedidos(pedidos) {
-        localStorage.setItem(CLAVE_PEDIDOS, JSON.stringify(pedidos));
+    function actualizarTotal() {
+        let total = 0;
+        cuerpo.querySelectorAll("tr").forEach(fila => {
+            const cantidad = Number(fila.querySelector(".cantidad-producto").value) || 0;
+            const precio = Number(fila.querySelector(".precio-unitario").value) || 0;
+            const subtotal = cantidad * precio;
+            fila.querySelector(".valor-venta").value = formatoCLP(subtotal);
+            total += subtotal;
+        });
+        document.getElementById("total").textContent = formatoCLP(total);
     }
-
-    // ======================================
-    // INICIAR MODULO
-    // ======================================
-
-    function iniciar() {
-        const formulario = obtenerElemento("formPedido");
-
-        if (!formulario || formulario.dataset.iniciado === "true") return;
-
-        formulario.dataset.iniciado = "true";
-
-        productos = leerDatos(CLAVE_PRODUCTOS)
-            .filter(p => p.habilitado !== false && Number(p.stock) > 0);
-
-        formulario.addEventListener("submit", guardarPedido);
-
-        obtenerElemento("btnAgregarFila")?.addEventListener(
-            "click",
-            agregarFila
-        );
-
-        obtenerElemento("btnLimpiarPedido")?.addEventListener(
-            "click",
-            limpiarFormulario
-        );
-
-        for (let i = 0; i < 5; i++) {
-            agregarFila();
-        }
-
-        calcularTotal();
-    }
-
-    // ======================================
-    // AGREGAR FILAS
-    // ======================================
 
     function agregarFila() {
-        const tabla = obtenerElemento("filasProductos");
-
-        if (!tabla) return;
-
-        if (filas.length >= 10) {
-            mostrarError("No puedes agregar más de 10 filas.", "detalle");
-            return;
-        }
-
-        const id = ++contadorFilas;
-
-        filas.push({
-            id,
-            producto: null,
-            cantidad: 1
-        });
-
         const fila = document.createElement("tr");
-        fila.dataset.id = id;
-
         fila.innerHTML = `
-            <td>
-                <input
-                    type="search"
-                    class="pedido-busqueda"
-                    placeholder="Buscar producto..."
-                    aria-label="Buscar producto"
-                >
-                <select class="pedido-select"
-                        aria-label="Resultados de productos">
-                    <option value="">Seleccionar producto</option>
-                </select>
-            </td>
-
-            <td class="celda-nombre">-</td>
-            <td class="celda-precio">$0</td>
-            <td class="celda-stock">-</td>
-
-            <td>
-                <input
-                    type="number"
-                    class="pedido-cantidad"
-                    value="1"
-                    min="1"
-                    max="100"
-                    step="1"
-                    disabled
-                    aria-label="Cantidad"
-                >
-            </td>
-
-            <td class="celda-subtotal">$0</td>
-
-            <td>
-                <button type="button"
-                        class="pedido-btn-eliminar">
-                    Eliminar
-                </button>
-            </td>
-        `;
-
-        tabla.appendChild(fila);
-
-        const busqueda = fila.querySelector(".pedido-busqueda");
-        const selector = fila.querySelector(".pedido-select");
-        const cantidad = fila.querySelector(".pedido-cantidad");
-        const eliminar = fila.querySelector(".pedido-btn-eliminar");
-
-        busqueda.addEventListener("input", () => {
-            buscarProductos(id, busqueda.value, selector);
-        });
-
-        selector.addEventListener("change", () => {
-            seleccionarProducto(id, selector.value);
-        });
-
-        cantidad.addEventListener("input", () => {
-            cambiarCantidad(id, cantidad.value);
-        });
-
-        eliminar.addEventListener("click", () => {
-            eliminarFila(id);
-        });
-
-        calcularTotal();
-    }
-
-    // ======================================
-    // BUSCADOR DE PRODUCTOS
-    // ======================================
-
-    function buscarProductos(id, texto, selector) {
-        selector.innerHTML =
-            '<option value="">Seleccionar producto</option>';
-
-        if (texto.trim().length < 3) return;
-
-        const busqueda = texto.trim().toLowerCase();
-
-        const resultados = productos.filter(producto =>
-            String(producto.nombre || "").toLowerCase().includes(busqueda)
-        );
-
-        const seleccionados = filas
-            .filter(fila => fila.producto && fila.id !== id)
-            .map(fila => String(fila.producto.id));
-
-        resultados.forEach(producto => {
-            const opcion = document.createElement("option");
-
-            opcion.value = producto.id;
-
-            opcion.textContent =
-                `${producto.nombre} - $${formatearPrecio(producto.precio)} - Stock: ${producto.stock}`;
-
-            if (seleccionados.includes(String(producto.id))) {
-                opcion.disabled = true;
-                opcion.textContent += " (Ya agregado)";
+            <td><input class="cantidad-producto" type="number" min="1" step="1" value="1" required aria-label="Cantidad"></td>
+            <td><input class="nombre-producto" type="text" list="productosDisponibles" minlength="3" placeholder="Escribe al menos 3 letras" required aria-label="Producto"></td>
+            <td><input class="precio-unitario" type="number" min="0" step="1" readonly aria-label="Valor unitario"></td>
+            <td><input class="valor-venta" type="text" readonly value="$0" aria-label="Valor venta"></td>
+            <td><button type="button" class="quitar-producto" aria-label="Quitar producto">✕</button></td>`;
+        cuerpo.appendChild(fila);
+        const entrada = fila.querySelector(".nombre-producto");
+        entrada.addEventListener("input", () => {
+            const termino = entrada.value.trim().toLocaleLowerCase("es-CL");
+            const precio = fila.querySelector(".precio-unitario");
+            precio.value = "";
+            if (termino.length >= 3) {
+                const encontrado = productosDisponibles().find(p => p.nombre.toLocaleLowerCase("es-CL") === termino);
+                if (encontrado) precio.value = Number(encontrado.precio) || 0;
             }
-
-            selector.appendChild(opcion);
+            actualizarTotal();
         });
-
-        if (resultados.length === 0) {
-            const opcion = document.createElement("option");
-            opcion.value = "";
-            opcion.textContent = "No se encontraron productos";
-            opcion.disabled = true;
-            selector.appendChild(opcion);
-        }
+        fila.querySelector(".cantidad-producto").addEventListener("input", actualizarTotal);
+        fila.querySelector(".quitar-producto").addEventListener("click", () => {
+            if (cuerpo.children.length > 1) fila.remove();
+            else fila.querySelectorAll("input").forEach(input => input.value = input.classList.contains("cantidad-producto") ? "1" : "");
+            actualizarTotal();
+        });
+        actualizarTotal();
     }
 
-    // ======================================
-    // SELECCIONAR PRODUCTO
-    // ======================================
-
-    function seleccionarProducto(id, productoId) {
-        const fila = filas.find(f => f.id === id);
-        const elemento = document.querySelector(`tr[data-id="${id}"]`);
-
-        if (!fila || !elemento) return;
-
-        const producto = productos.find(
-            p => String(p.id) === String(productoId)
-        );
-
-        if (!producto) {
-            fila.producto = null;
-            fila.cantidad = 1;
-            actualizarFila(elemento, fila);
-            calcularTotal();
-            return;
-        }
-
-        const repetido = filas.some(f =>
-            f.id !== id &&
-            f.producto &&
-            String(f.producto.id) === String(producto.id)
-        );
-
-        if (repetido) {
-            mostrarError("No puedes agregar el mismo producto dos veces.", "detalle");
-            return;
-        }
-
-        if (Number(producto.stock) <= 0) {
-            mostrarError("El producto no tiene stock disponible.", "detalle");
-            return;
-        }
-
-        fila.producto = producto;
-        fila.cantidad = 1;
-
-        mostrarError("", "detalle");
-        actualizarFila(elemento, fila);
-        calcularTotal();
+    function mostrarModal(titulo, mensaje, accion) {
+        document.getElementById("modalTitulo").textContent = titulo;
+        document.getElementById("modalMensaje").textContent = mensaje;
+        accionConfirmada = accion;
+        if (typeof modal.showModal === "function") modal.showModal();
+        else if (window.confirm(mensaje)) { accionConfirmada?.(); accionConfirmada = null; }
     }
 
-    // ======================================
-    // CAMBIAR CANTIDAD
-    // ======================================
-
-    function cambiarCantidad(id, valor) {
-        const fila = filas.find(f => f.id === id);
-        const elemento = document.querySelector(`tr[data-id="${id}"]`);
-
-        if (!fila || !fila.producto || !elemento) return;
-
-        const cantidad = Number(valor);
-
-        if (
-            !Number.isSafeInteger(cantidad) ||
-            cantidad < 1 ||
-            cantidad > 100 ||
-            cantidad > Number(fila.producto.stock)
-        ) {
-            mostrarError(
-                `La cantidad debe estar entre 1 y ${Math.min(100, Number(fila.producto.stock))}.`,
-                "detalle"
-            );
-            return;
-        }
-
-        fila.cantidad = cantidad;
-
-        mostrarError("", "detalle");
-        actualizarFila(elemento, fila);
-        calcularTotal();
-    }
-
-    // ======================================
-    // ACTUALIZAR FILA
-    // ======================================
-
-    function actualizarFila(elemento, fila) {
-        const producto = fila.producto;
-
-        elemento.querySelector(".celda-nombre").textContent =
-            producto ? producto.nombre : "-";
-
-        elemento.querySelector(".celda-precio").textContent =
-            producto ? "$" + formatearPrecio(producto.precio) : "$0";
-
-        elemento.querySelector(".celda-stock").textContent =
-            producto ? producto.stock : "-";
-
-        const cantidad = elemento.querySelector(".pedido-cantidad");
-
-        cantidad.disabled = !producto;
-        cantidad.value = fila.cantidad;
-        cantidad.max = producto
-            ? Math.min(100, Number(producto.stock))
-            : 1;
-
-        elemento.querySelector(".celda-subtotal").textContent =
-            producto
-                ? "$" + formatearPrecio(
-                    Number(producto.precio) * fila.cantidad
-                )
-                : "$0";
-    }
-
-    // ======================================
-    // ELIMINAR FILAS
-    // ======================================
-
-    function eliminarFila(id) {
-        if (filas.length <= 1) {
-            mostrarError("El pedido debe mantener al menos una fila.", "detalle");
-            return;
-        }
-
-        filas = filas.filter(f => f.id !== id);
-
-        const elemento = document.querySelector(`tr[data-id="${id}"]`);
-
-        if (elemento) elemento.remove();
-
-        mostrarError("", "detalle");
-        calcularTotal();
-    }
-
-    // ======================================
-    // CALCULOS
-    // ======================================
-
-    function calcularTotal() {
-        const total = filas.reduce((suma, fila) => {
-            if (!fila.producto) return suma;
-
-            return suma +
-                Number(fila.producto.precio) * fila.cantidad;
-        }, 0);
-
-        const elementoTotal = obtenerElemento("totalPedido");
-
-        if (elementoTotal) {
-            elementoTotal.value = "$" + formatearPrecio(total);
-        }
-    }
-
-    function formatearPrecio(numero) {
-        return Number(numero).toLocaleString("es-CL");
-    }
-
-    // ======================================
-    // VALIDAR RUN CHILENO
-    // ======================================
-
-    function validarRUN(run) {
-        const limpio = run
-            .replace(/\./g, "")
-            .replace(/-/g, "")
-            .replace(/\s/g, "")
-            .toUpperCase();
-
-        if (!/^\d{7,8}[0-9K]$/.test(limpio)) {
-            return false;
-        }
-
-        const cuerpo = limpio.slice(0, -1);
-        const digitoIngresado = limpio.slice(-1);
-
-        let suma = 0;
-        let multiplicador = 2;
-
-        for (let i = cuerpo.length - 1; i >= 0; i--) {
-            suma += Number(cuerpo[i]) * multiplicador;
-            multiplicador = multiplicador === 7 ? 2 : multiplicador + 1;
-        }
-
-        const resultado = 11 - (suma % 11);
-
-        let digitoEsperado;
-
-        if (resultado === 11) {
-            digitoEsperado = "0";
-        } else if (resultado === 10) {
-            digitoEsperado = "K";
-        } else {
-            digitoEsperado = String(resultado);
-        }
-
-        return digitoIngresado === digitoEsperado;
-    }
-
-    // ======================================
-    // VALIDAR TELEFONO
-    // ======================================
-
-    function validarTelefono(telefono) {
-        let numero = telefono.replace(/[\s()+-]/g, "");
-
-        if (numero.startsWith("56")) {
-            numero = numero.substring(2);
-        }
-
-        return /^9\d{8}$/.test(numero);
-    }
-
-    // ======================================
-    // VALIDAR CORREO
-    // ======================================
-
-    function validarCorreo(correo) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo);
-    }
-
-    // ======================================
-    // VALIDAR CLIENTE
-    // ======================================
-
-    function validarCliente() {
-        const nombre = obtenerElemento("clienteNombre").value.trim();
-        const run = obtenerElemento("clienteRun").value.trim();
-        const telefono = obtenerElemento("clienteTelefono").value.trim();
-        const correo = obtenerElemento("clienteCorreo").value.trim();
-        const direccion = obtenerElemento("clienteDireccion").value.trim();
-
-        if (nombre.length < 3 ||
-            nombre.length > 255 ||
-            !/^[\p{L}\s'-]+$/u.test(nombre)) {
-            return "Ingresa un nombre válido.";
-        }
-
-        if (!validarRUN(run)) {
-            return "El RUN ingresado no es válido.";
-        }
-
-        if (!validarTelefono(telefono)) {
-            return "Ingresa un teléfono móvil chileno válido.";
-        }
-
-        if (!validarCorreo(correo)) {
-            return "Ingresa un correo electrónico válido.";
-        }
-
-        if (direccion.length < 3 || direccion.length > 255) {
-            return "Ingresa una dirección válida.";
-        }
-
-        return null;
-    }
-
-    // ======================================
-    // VALIDAR PRODUCTOS Y STOCK
-    // ======================================
-
-    function validarDetalle() {
-        const seleccionados = filas.filter(f => f.producto);
-
-        if (seleccionados.length === 0) {
-            return "Debes agregar al menos un producto.";
-        }
-
-        const productosActuales = leerDatos(CLAVE_PRODUCTOS);
-
-        for (const fila of seleccionados) {
-            const actual = productosActuales.find(
-                p => String(p.id) === String(fila.producto.id)
-            );
-
-            if (!actual || actual.habilitado === false) {
-                return `El producto ${fila.producto.nombre} ya no está disponible.`;
-            }
-
-            if (
-                !Number.isSafeInteger(fila.cantidad) ||
-                fila.cantidad < 1 ||
-                fila.cantidad > 100 ||
-                fila.cantidad > Number(actual.stock)
-            ) {
-                return `Stock insuficiente para ${actual.nombre}.`;
-            }
-        }
-
-        return null;
-    }
-
-    // ======================================
-    // GUARDAR PEDIDO
-    // ======================================
-
-    function guardarPedido(evento) {
-        evento.preventDefault();
-
-        mostrarError("", "cliente");
-        mostrarError("", "detalle");
-
-        const errorCliente = validarCliente();
-
-        if (errorCliente) {
-            mostrarError(errorCliente, "cliente");
-            return;
-        }
-
-        const errorDetalle = validarDetalle();
-
-        if (errorDetalle) {
-            mostrarError(errorDetalle, "detalle");
-            return;
-        }
-
-        const cliente = {
-            nombre: obtenerElemento("clienteNombre").value.trim(),
-            run: obtenerElemento("clienteRun").value.trim(),
-            telefono: obtenerElemento("clienteTelefono").value.trim(),
-            correo: obtenerElemento("clienteCorreo").value.trim(),
-            direccion: obtenerElemento("clienteDireccion").value.trim()
-        };
-
-        const productosActuales = leerDatos(CLAVE_PRODUCTOS);
-
-        const items = filas
-            .filter(f => f.producto)
-            .map(f => {
-                const actual = productosActuales.find(
-                    p => String(p.id) === String(f.producto.id)
-                );
-
-                return {
-                    productoId: String(actual.id),
-                    nombre: actual.nombre,
-                    precio: Number(actual.precio),
-                    cantidad: f.cantidad,
-                    subtotal: Number(actual.precio) * f.cantidad
-                };
-            });
-
-        const total = items.reduce(
-            (suma, item) => suma + item.subtotal,
-            0
-        );
-
-        const pedido = {
-            id: "PED-" + Date.now(),
-            fecha: new Date().toISOString(),
-            cliente,
-            items,
-            total,
-            estado: "Ingresado"
-        };
-
-        const confirmacion = window.confirm(
-            `¿Confirmas el pedido?\n\n` +
-            `Cliente: ${cliente.nombre}\n` +
-            `Dirección: ${cliente.direccion}\n` +
-            `Productos: ${items.length}\n` +
-            `Total: $${formatearPrecio(total)}`
-        );
-
-        if (!confirmacion) return;
-
-        try {
-            const pedidos = leerDatos(CLAVE_PEDIDOS);
-
-            pedidos.push(pedido);
-
-            guardarPedidos(pedidos);
-
-            window.alert(
-                "¡Pedido registrado correctamente!\n" +
-                "Número de pedido: " + pedido.id
-            );
-
-            limpiarFormulario();
-
-        } catch (error) {
-            console.error(error);
-
-            mostrarError(
-                "No fue posible guardar el pedido. Revisa el almacenamiento.",
-                "cliente"
-            );
-        }
-    }
-
-    // ======================================
-    // MENSAJES
-    // ======================================
-
-    function mostrarError(mensaje, tipo) {
-        const destino = tipo === "detalle"
-            ? obtenerElemento("errorProductos")
-            : obtenerElemento("mensajePedido");
-
-        if (destino) {
-            destino.textContent = mensaje;
-        }
-    }
-
-    // ======================================
-    // LIMPIAR FORMULARIO
-    // ======================================
-
-    function limpiarFormulario() {
-        const formulario = obtenerElemento("formPedido");
-        const tabla = obtenerElemento("filasProductos");
-
-        if (!formulario || !tabla) return;
-
-        formulario.reset();
-
-        filas = [];
-        tabla.innerHTML = "";
-
-        for (let i = 0; i < 5; i++) {
+    document.getElementById("agregarFila").addEventListener("click", agregarFila);
+    document.getElementById("eliminarFila").addEventListener("click", () => {
+        if (cuerpo.children.length > 1) cuerpo.lastElementChild.remove();
+        actualizarTotal();
+    });
+    document.getElementById("borrar").addEventListener("click", () => {
+        mostrarModal("Limpiar formulario", "¿Deseas borrar los datos ingresados?", () => {
+            formulario.reset();
+            cuerpo.innerHTML = "";
             agregarFila();
-        }
+        });
+    });
+    document.getElementById("cancelarModal").addEventListener("click", () => {
+        accionConfirmada = null;
+        modal.close();
+    });
+    document.getElementById("aceptarModal").addEventListener("click", () => {
+        const ejecutar = accionConfirmada;
+        accionConfirmada = null;
+        modal.close();
+        ejecutar?.();
+    });
 
-        mostrarError("", "cliente");
-        mostrarError("", "detalle");
+    formulario.addEventListener("submit", evento => {
+        evento.preventDefault();
+        const cliente = {
+            nombre: document.getElementById("nombre").value.trim(),
+            run: document.getElementById("run").value.trim(),
+            telefono: document.getElementById("telefono").value.trim(),
+            correo: document.getElementById("correo").value.trim(),
+            direccion: document.getElementById("direccion").value.trim()
+        };
+        if (cliente.nombre.length < 3) return alert("Ingresa el nombre completo del cliente.");
+        if (!validarRun(cliente.run)) return alert("El RUN ingresado no es válido. Usa el formato 12.345.678-K.");
+        if (!/^(\+?56)?9\d{8}$/.test(cliente.telefono.replace(/[\s-]/g, ""))) return alert("Ingresa un teléfono chileno válido.");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.correo)) return alert("Ingresa un correo válido.");
+        if (cliente.direccion.length < 5) return alert("Ingresa una dirección válida.");
 
-        calcularTotal();
-    }
-
-    // ======================================
-    // PERMITIR QUE AUTH.JS INICIE EL MODULO
-    // ======================================
-
-    window.iniciarModuloPedidos = iniciar;
-
-    // ======================================
-    // CARGAR VISTA DE PEDIDOS
-    // ======================================
-
-    window.cargarVistaPedidos = function (contenedor) {
-        fetch("pedidos.html")
-            .then(respuesta => {
-                if (!respuesta.ok) {
-                    throw new Error("No se pudo cargar pedidos.html");
-                }
-
-                return respuesta.text();
-            })
-            .then(html => {
-                contenedor.innerHTML = html;
-                iniciar();
-            })
-            .catch(error => {
-                console.error(error);
-
-                contenedor.innerHTML =
-                    "<p>No se pudo cargar el módulo de pedidos.</p>";
+        let detalles;
+        try {
+            detalles = [...cuerpo.querySelectorAll("tr")].map(fila => {
+                const nombre = fila.querySelector(".nombre-producto").value.trim();
+                const cantidad = Number(fila.querySelector(".cantidad-producto").value);
+                const producto = productosDisponibles().find(p => p.nombre.toLocaleLowerCase("es-CL") === nombre.toLocaleLowerCase("es-CL"));
+                if (!producto || nombre.length < 3 || !Number.isSafeInteger(cantidad) || cantidad < 1) return null;
+                if (cantidad > Number(producto.stock)) throw new Error(`Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stock}.`);
+                return { productoId: String(producto.id), nombre: producto.nombre, cantidad, precio: Number(producto.precio), subtotal: cantidad * Number(producto.precio) };
             });
-    };
+            if (detalles.some(d => d === null) || !detalles.length) return alert("Revisa los productos: selecciona un producto del catálogo y una cantidad válida.");
+            let total = detalles.reduce((suma, d) => suma + d.subtotal, 0);
+            const pedidos = leerPedidos();
+            const pedido = {
+                id: `PED-${Date.now()}`,
+                fecha: new Date().toISOString(),
+                cliente,
+                productos: detalles,
+                detalles,
+                total,
+                estado: "Ingresado",
+                etapa: 1,
+                vistosBuenos: { administracion: "Pendiente", stock: "Pendiente" },
+                destino: ""
+            };
+            mostrarModal("Confirmar pedido", `Se registrará el pedido por ${formatoCLP(total)}. ¿Deseas continuar?`, () => {
+                const actualizados = leerPedidos();
+                actualizados.push(pedido);
+                guardarPedidos(actualizados);
+                formulario.reset();
+                cuerpo.innerHTML = "";
+                agregarFila();
+                alert("Pedido registrado correctamente.");
+            });
+        } catch (error) {
+            alert(error.message || "No fue posible registrar el pedido.");
+        }
+    });
 
-})();
+    cargarCatalogo();
+    agregarFila();
+}
+
+document.addEventListener("DOMContentLoaded", inicializarFormularioPedido);
+
