@@ -341,3 +341,4 @@ window.addEventListener("hashchange", function () {
 // INICIAR SISTEMA
 actualizarIntentos();
 mostrarPantalla();
+
