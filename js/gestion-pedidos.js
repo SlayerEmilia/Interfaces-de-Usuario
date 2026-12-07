@@ -1,514 +1,692 @@
 
-/* ========================================
+/* =========================================
    SUPERGATO
-   INTEGRANTE 4 · RIU 5 Y RIU 7
+   INTEGRANTE 4
    PEDIDOS INGRESADOS Y PROCESAMIENTO
-======================================== */
+========================================= */
 
-.gestion-pedidos {
-    --gp-rojo: #d62828;
-    --gp-amarillo: #f4c430;
-    --gp-tinta: #292929;
-    --gp-muted: #737373;
-    --gp-borde: #e8e8e8;
+const GP_CLAVE_PEDIDOS = "pedidosSupergato";
 
-    color: var(--gp-tinta);
-    width: 100%;
-    padding: 8px 0 24px;
-    font-family: Arial, Helvetica, sans-serif;
-}
+let gpPedidoSeleccionado = null;
 
-/* ========================================
-   ENCABEZADO
-======================================== */
+// =========================================
+// 1. FUNCIONES GENERALES
+// =========================================
 
-.gp-encabezado {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 18px;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-}
+function gpLeerPedidos() {
+    try {
+        const datos = JSON.parse(
+            localStorage.getItem(GP_CLAVE_PEDIDOS) || "[]"
+        );
 
-.gp-encabezado h2 {
-    font-size: 25px;
-    margin: 4px 0 7px;
-}
-
-.gp-encabezado p {
-    color: var(--gp-muted);
-    margin: 0;
-}
-
-.gp-ceja {
-    font-size: 10px !important;
-    letter-spacing: 1.4px;
-    font-weight: 800;
-    color: var(--gp-rojo) !important;
-    margin: 0 0 5px !important;
-}
-
-.gp-contador {
-    background: #fff8e1;
-    border: 1px solid #f3e5b1;
-    border-radius: 12px;
-    padding: 13px 20px;
-    display: flex;
-    flex-direction: column;
-    min-width: 125px;
-}
-
-.gp-contador strong {
-    font-size: 25px;
-}
-
-.gp-contador span {
-    font-size: 11px;
-    color: var(--gp-muted);
-}
-
-/* ========================================
-   FILTROS
-======================================== */
-
-.gp-filtros {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-}
-
-.gp-filtros input {
-    flex: 1;
-    min-width: 220px;
-}
-
-.gp-filtros select {
-    min-width: 180px;
-}
-
-/* ========================================
-   CAMPOS
-======================================== */
-
-.gestion-pedidos input,
-.gestion-pedidos select {
-    width: 100%;
-    padding: 11px 12px;
-    border: 1px solid #d8d8d8;
-    border-radius: 7px;
-    background: #fff;
-    color: var(--gp-tinta);
-    font: inherit;
-    box-sizing: border-box;
-}
-
-.gestion-pedidos input:focus,
-.gestion-pedidos select:focus {
-    outline: 2px solid var(--gp-amarillo);
-    outline-offset: 1px;
-}
-
-/* ========================================
-   TABLA DE PEDIDOS
-======================================== */
-
-.gp-tabla-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--gp-borde);
-    border-radius: 10px;
-    background: white;
-}
-
-.gp-tabla {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 680px;
-}
-
-.gp-tabla th,
-.gp-tabla td {
-    padding: 13px 12px;
-    border-bottom: 1px solid #eee;
-    text-align: left;
-    font-size: 13px;
-}
-
-.gp-tabla th {
-    background: #f8f6f4;
-    color: #555;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: .4px;
-}
-
-.gp-tabla tr:last-child td {
-    border-bottom: 0;
-}
-
-.gp-tabla tbody tr.seleccionado {
-    background: #fff8e1;
-}
-
-.gp-tabla input[type="radio"] {
-    width: 17px;
-    height: 17px;
-    accent-color: var(--gp-rojo);
-}
-
-/* ========================================
-   ESTADOS
-======================================== */
-
-.gp-estado {
-    display: inline-block;
-    border-radius: 20px;
-    padding: 5px 9px;
-    background: #f1f1f1;
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.gp-estado.aprobado,
-.gp-estado.enviado {
-    background: #e5f4e8;
-    color: #287a40;
-}
-
-.gp-estado.rechazado {
-    background: #ffe7e7;
-    color: #b32626;
-}
-
-/* ========================================
-   PANELES
-======================================== */
-
-.gp-panel {
-    border: 1px solid var(--gp-borde);
-    border-radius: 11px;
-    padding: 20px;
-    margin: 18px 0;
-    background: #fff;
-}
-
-.gp-panel h3 {
-    margin: 4px 0 8px;
-    font-size: 18px;
-}
-
-.gp-panel > p:not(.gp-ceja) {
-    color: var(--gp-muted);
-    font-size: 13px;
-}
-
-.gp-panel-titulo {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-}
-
-/* ========================================
-   MENSAJES
-======================================== */
-
-.gp-mensaje {
-    min-height: 20px;
-    color: #287a40;
-    font-size: 13px;
-    margin: 12px 0;
-}
-
-/* ========================================
-   FORMULARIOS
-======================================== */
-
-.gp-form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-    margin-top: 20px;
-}
-
-.gp-form-grid label,
-.gp-destino-label,
-.gp-seleccion-proceso > label {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.gp-ancho-completo {
-    grid-column: 1 / -1;
-}
-
-/* ========================================
-   PASOS DE PROCESAMIENTO
-======================================== */
-
-.gp-pasos {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 20px 0;
-}
-
-.gp-paso {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    border: 1px solid var(--gp-borde);
-    border-radius: 10px;
-    padding: 13px;
-}
-
-.gp-paso > span {
-    width: 30px;
-    height: 30px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: #eee;
-    font-weight: 800;
-}
-
-.gp-paso strong,
-.gp-paso small {
-    display: block;
-}
-
-.gp-paso small {
-    font-size: 11px;
-    color: var(--gp-muted);
-    margin-top: 3px;
-}
-
-.gp-paso.activo {
-    border-color: var(--gp-amarillo);
-    background: #fffaf0;
-}
-
-.gp-paso.activo > span,
-.gp-paso.completado > span {
-    background: var(--gp-amarillo);
-}
-
-.gp-etapa-indicador {
-    background: #fff4cf;
-    padding: 9px 12px;
-    border-radius: 7px;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .6px;
-}
-
-/* ========================================
-   SELECCIÓN DEL PEDIDO
-======================================== */
-
-.gp-seleccion-proceso {
-    display: grid;
-    grid-template-columns: minmax(200px, 280px) 1fr;
-    gap: 15px;
-    align-items: center;
-}
-
-.gp-resumen-proceso {
-    font-size: 12px;
-    line-height: 1.6;
-    color: var(--gp-muted);
-    padding: 10px 13px;
-    background: #fafafa;
-    border-radius: 7px;
-}
-
-/* ========================================
-   VISTO BUENO ÚNICO Y DESTINO
-======================================== */
-
-.gp-form-grid label select {
-    min-height: 44px;
-    cursor: pointer;
-}
-
-#gp-visto-bueno {
-    border-color: #d8d8d8;
-}
-
-#gp-destino:disabled {
-    background: #eeeeee;
-    color: #888;
-    cursor: not-allowed;
-    opacity: .7;
-}
-
-/* ========================================
-   BOTONES
-======================================== */
-
-.gp-acciones,
-.gp-acciones-finales {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 20px;
-}
-
-.gestion-pedidos button {
-    border: 0;
-    border-radius: 7px;
-    padding: 11px 15px;
-    font-weight: 700;
-    font-size: 12px;
-    cursor: pointer;
-    transition: filter .15s;
-}
-
-.gestion-pedidos button:hover:not(:disabled) {
-    filter: brightness(.94);
-}
-
-.gestion-pedidos button:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-}
-
-.gp-principal {
-    background: var(--gp-rojo);
-    color: white;
-}
-
-.gp-secundario {
-    background: #f0eeee;
-    color: #333;
-}
-
-.gp-peligro {
-    background: #ffe6e6;
-    color: #b32626;
-}
-
-#gp-aceptar-proceso {
-    min-width: 125px;
-}
-
-#gp-aceptar-proceso:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-}
-
-/* ========================================
-   AVISOS
-======================================== */
-
-.gp-aviso {
-    background: #fff8e1;
-    border-left: 3px solid var(--gp-amarillo);
-    padding: 12px;
-    margin-top: 16px;
-    font-size: 12px;
-    color: #65551e;
-}
-
-/* ========================================
-   VENTANA DE CONFIRMACIÓN
-======================================== */
-
-.gp-dialog {
-    border: 0;
-    border-radius: 12px;
-    padding: 24px;
-    max-width: 400px;
-    width: calc(100% - 36px);
-    box-shadow: 0 12px 40px #0003;
-}
-
-.gp-dialog::backdrop {
-    background: #0007;
-}
-
-.gp-dialog h3 {
-    margin-top: 0;
-}
-
-.gp-dialog p {
-    font-size: 13px;
-    line-height: 1.5;
-    color: #666;
-}
-
-.gp-dialog .gp-acciones {
-    margin-top: 20px;
-}
-
-/* ========================================
-   ELEMENTOS OCULTOS
-======================================== */
-
-.gestion-pedidos [hidden] {
-    display: none !important;
-}
-
-/* ========================================
-   RESPONSIVE
-======================================== */
-
-@media (max-width: 900px) {
-
-    .gp-encabezado h2 {
-        font-size: 22px;
-    }
-
-    .gp-seleccion-proceso {
-        grid-template-columns: 1fr;
+        return Array.isArray(datos) ? datos : [];
+    } catch (error) {
+        console.error("Error leyendo pedidos:", error);
+        return [];
     }
 }
 
-@media (max-width: 650px) {
-
-    .gestion-pedidos {
-        padding: 0;
-    }
-
-    .gp-form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .gp-ancho-completo {
-        grid-column: auto;
-    }
-
-    .gp-pasos {
-        gap: 7px;
-    }
-
-    .gp-paso {
-        padding: 10px 8px;
-    }
-
-    .gp-acciones-finales {
-        flex-direction: column;
-    }
-
-    .gp-acciones-finales button {
-        width: 100%;
-    }
-
-    .gp-encabezado h2 {
-        font-size: 21px;
-    }
-
-    .gp-acciones {
-        flex-direction: column-reverse;
-    }
-
-    .gp-acciones button {
-        width: 100%;
-    }
+function gpGuardarPedidos(pedidos) {
+    localStorage.setItem(
+        GP_CLAVE_PEDIDOS,
+        JSON.stringify(pedidos)
+    );
 }
+
+function gpFormato(valor) {
+    return "$" + Number(valor || 0).toLocaleString("es-CL");
+}
+
+function gpFinalizado(pedido) {
+    return ["Enviado", "Rechazado"].includes(
+        String(pedido.estado || "").trim()
+    );
+}
+
+// =========================================
+// 2. CARGAR PÁGINAS
+// =========================================
+
+function cargarVistaPedidosIngresados(contenedor) {
+
+    fetch("pedidos-ingresados.html")
+        .then(respuesta => {
+            if (!respuesta.ok) {
+                throw new Error("No se pudo cargar pedidos-ingresados.html");
+            }
+
+            return respuesta.text();
+        })
+        .then(html => {
+            contenedor.innerHTML = html;
+            gpInicializarIngresados();
+        })
+        .catch(error => {
+            console.error(error);
+            contenedor.textContent =
+                "Error al cargar los pedidos ingresados.";
+        });
+}
+
+function cargarVistaProcesamiento(contenedor) {
+
+    fetch("procesamiento.html")
+        .then(respuesta => {
+            if (!respuesta.ok) {
+                throw new Error("No se pudo cargar procesamiento.html");
+            }
+
+            return respuesta.text();
+        })
+        .then(html => {
+            contenedor.innerHTML = html;
+            gpInicializarProcesamiento();
+        })
+        .catch(error => {
+            console.error(error);
+            contenedor.textContent =
+                "Error al cargar el procesamiento de pedidos.";
+        });
+}
+
+// =========================================
+// 3. PEDIDOS INGRESADOS
+// =========================================
+
+function gpInicializarIngresados() {
+
+    const buscar = document.getElementById("gp-buscar");
+    const filtro = document.getElementById("gp-filtro-estado");
+    const tabla = document.getElementById("gp-lista-pedidos");
+
+    const editar = document.getElementById("gp-editar");
+    const eliminar = document.getElementById("gp-eliminar");
+    const procesar = document.getElementById("gp-ir-procesamiento");
+
+    const formulario = document.getElementById("gp-form-edicion");
+    const panel = document.getElementById("gp-panel-edicion");
+
+    const dialogo = document.getElementById("gp-confirmar-eliminar");
+
+    if (!buscar || !filtro || !tabla || !formulario || !dialogo) {
+        console.error("No se encontraron los elementos de pedidos ingresados.");
+        return;
+    }
+
+    function actualizarBotones() {
+
+        const pedido = gpLeerPedidos().find(
+            p => String(p.id) === String(gpPedidoSeleccionado)
+        );
+
+        const deshabilitado = !pedido || gpFinalizado(pedido);
+
+        editar.disabled = deshabilitado;
+        eliminar.disabled = deshabilitado;
+        procesar.disabled = deshabilitado;
+    }
+
+    function renderizar() {
+
+        const pedidos = gpLeerPedidos();
+
+        const termino = buscar.value.toLowerCase().trim();
+        const estado = filtro.value;
+
+        const filtrados = pedidos.filter(p => {
+
+            const cliente = p.cliente || {};
+
+            const coincide =
+                String(p.id).toLowerCase().includes(termino) ||
+                String(cliente.nombre || "").toLowerCase().includes(termino) ||
+                String(cliente.run || "").toLowerCase().includes(termino);
+
+            return coincide && (!estado || p.estado === estado);
+        });
+
+        const contador = document.getElementById("gp-total-pedidos");
+
+        if (contador) {
+            contador.textContent = pedidos.length;
+        }
+
+        tabla.innerHTML = "";
+
+        if (filtrados.length === 0) {
+
+            const fila = document.createElement("tr");
+            const celda = document.createElement("td");
+
+            celda.colSpan = 6;
+            celda.textContent = "No hay pedidos disponibles.";
+
+            fila.appendChild(celda);
+            tabla.appendChild(fila);
+
+            actualizarBotones();
+            return;
+        }
+
+        filtrados.forEach(pedido => {
+
+            const fila = document.createElement("tr");
+
+            if (String(pedido.id) === String(gpPedidoSeleccionado)) {
+                fila.classList.add("seleccionado");
+            }
+
+            const radioCelda = document.createElement("td");
+            const radio = document.createElement("input");
+
+            radio.type = "radio";
+            radio.name = "gp-pedido-unico";
+            radio.checked =
+                String(pedido.id) === String(gpPedidoSeleccionado);
+
+            radio.addEventListener("change", () => {
+                gpPedidoSeleccionado = pedido.id;
+                renderizar();
+            });
+
+            radioCelda.appendChild(radio);
+            fila.appendChild(radioCelda);
+
+            const cliente = pedido.cliente || {};
+
+            const valores = [
+                pedido.id,
+                cliente.nombre || "Sin nombre",
+                pedido.fecha
+                    ? new Date(pedido.fecha).toLocaleDateString("es-CL")
+                    : "—",
+                gpFormato(pedido.total)
+            ];
+
+            valores.forEach(valor => {
+
+                const celda = document.createElement("td");
+                celda.textContent = valor;
+                fila.appendChild(celda);
+            });
+
+            const estadoCelda = document.createElement("td");
+            const etiqueta = document.createElement("span");
+
+            etiqueta.className = "gp-estado";
+            etiqueta.textContent = pedido.estado || "Ingresado";
+
+            estadoCelda.appendChild(etiqueta);
+            fila.appendChild(estadoCelda);
+
+            fila.addEventListener("click", evento => {
+
+                if (evento.target !== radio) {
+                    gpPedidoSeleccionado = pedido.id;
+                    renderizar();
+                }
+            });
+
+            tabla.appendChild(fila);
+        });
+
+        actualizarBotones();
+    }
+
+    buscar.addEventListener("input", renderizar);
+    filtro.addEventListener("change", renderizar);
+
+    // EDITAR
+    editar.addEventListener("click", () => {
+
+        const pedido = gpLeerPedidos().find(
+            p => String(p.id) === String(gpPedidoSeleccionado)
+        );
+
+        if (!pedido || gpFinalizado(pedido)) return;
+
+        const cliente = pedido.cliente || {};
+
+        document.getElementById("gp-edit-nombre").value =
+            cliente.nombre || "";
+
+        document.getElementById("gp-edit-run").value =
+            cliente.run || "";
+
+        document.getElementById("gp-edit-telefono").value =
+            cliente.telefono || "";
+
+        document.getElementById("gp-edit-correo").value =
+            cliente.correo || "";
+
+        document.getElementById("gp-edit-direccion").value =
+            cliente.direccion || "";
+
+        panel.hidden = false;
+
+        panel.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    });
+
+    document.getElementById("gp-cancelar-edicion")
+        .addEventListener("click", () => {
+            panel.hidden = true;
+        });
+
+    formulario.addEventListener("submit", evento => {
+
+        evento.preventDefault();
+
+        const pedidos = gpLeerPedidos();
+
+        const pedido = pedidos.find(
+            p => String(p.id) === String(gpPedidoSeleccionado)
+        );
+
+        if (!pedido || gpFinalizado(pedido)) return;
+
+        const cliente = {
+
+            nombre: document.getElementById("gp-edit-nombre")
+                .value.trim(),
+
+            run: document.getElementById("gp-edit-run")
+                .value.trim(),
+
+            telefono: document.getElementById("gp-edit-telefono")
+                .value.trim(),
+
+            correo: document.getElementById("gp-edit-correo")
+                .value.trim(),
+
+            direccion: document.getElementById("gp-edit-direccion")
+                .value.trim()
+        };
+
+        if (cliente.nombre.length < 3 ||
+            cliente.direccion.length < 5) {
+            alert("Revisa el nombre y la dirección.");
+            return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.correo)) {
+            alert("Ingresa un correo válido.");
+            return;
+        }
+
+        pedido.cliente = cliente;
+
+        gpGuardarPedidos(pedidos);
+
+        panel.hidden = true;
+
+        document.getElementById("gp-mensaje").textContent =
+            "Pedido actualizado correctamente.";
+
+        renderizar();
+    });
+
+    // ELIMINAR
+    eliminar.addEventListener("click", () => {
+
+        const pedido = gpLeerPedidos().find(
+            p => String(p.id) === String(gpPedidoSeleccionado)
+        );
+
+        if (!pedido || gpFinalizado(pedido)) return;
+
+        dialogo.showModal();
+    });
+
+    document.getElementById("gp-no-eliminar")
+        .addEventListener("click", () => {
+            dialogo.close();
+        });
+
+    document.getElementById("gp-si-eliminar")
+        .addEventListener("click", () => {
+
+            const pedidos = gpLeerPedidos();
+
+            const restantes = pedidos.filter(
+                p => String(p.id) !== String(gpPedidoSeleccionado)
+            );
+
+            gpGuardarPedidos(restantes);
+
+            gpPedidoSeleccionado = null;
+
+            dialogo.close();
+            panel.hidden = true;
+
+            document.getElementById("gp-mensaje").textContent =
+                "Pedido eliminado correctamente.";
+
+            renderizar();
+        });
+
+    // IR A PROCESAMIENTO
+    procesar.addEventListener("click", () => {
+
+        const pedido = gpLeerPedidos().find(
+            p => String(p.id) === String(gpPedidoSeleccionado)
+        );
+
+        if (!pedido || gpFinalizado(pedido)) return;
+
+        sessionStorage.setItem(
+            "pedidoSeleccionadoProcesamiento",
+            String(pedido.id)
+        );
+
+        window.location.hash = "procesamiento-de-pedido";
+    });
+
+    renderizar();
+}
+
+// =========================================
+// 4. PROCESAMIENTO DE PEDIDOS
+// UN SOLO VISTO BUENO
+// =========================================
+
+function gpInicializarProcesamiento() {
+
+    const selector = document.getElementById("gp-pedido-proceso");
+    const panel = document.getElementById("gp-etapa-validacion");
+    const resumen = document.getElementById("gp-resumen-proceso");
+
+    const vistoBueno = document.getElementById("gp-visto-bueno");
+    const destino = document.getElementById("gp-destino");
+
+    const botonVolver = document.getElementById("gp-volver-listado");
+    const botonAceptar = document.getElementById("gp-aceptar-proceso");
+
+    const mensaje = document.getElementById("gp-mensaje-proceso");
+    const indicador = document.getElementById("gp-etapa-indicador");
+
+    const paso1 = document.getElementById("gp-paso-1");
+    const paso2 = document.getElementById("gp-paso-2");
+
+    if (
+        !selector || !panel || !resumen ||
+        !vistoBueno || !destino ||
+        !botonVolver || !botonAceptar ||
+        !mensaje || !indicador || !paso1 || !paso2
+    ) {
+        console.error("Faltan elementos en procesamiento.html.");
+        return;
+    }
+
+    let pedidoActual = null;
+
+    // -------------------------------------
+    // CARGAR SELECTOR
+    // -------------------------------------
+
+    function cargarPedidos() {
+
+        const pedidos = gpLeerPedidos();
+
+        selector.innerHTML = "";
+
+        const inicial = document.createElement("option");
+        inicial.value = "";
+        inicial.textContent = "Selecciona un pedido pendiente";
+
+        selector.appendChild(inicial);
+
+        pedidos.filter(p => !gpFinalizado(p)).forEach(pedido => {
+
+            const opcion = document.createElement("option");
+
+            opcion.value = String(pedido.id);
+
+            opcion.textContent =
+                `${pedido.id} · ${(pedido.cliente || {}).nombre || "Cliente"} · ${pedido.estado || "Ingresado"}`;
+
+            selector.appendChild(opcion);
+        });
+
+        const guardado = sessionStorage.getItem(
+            "pedidoSeleccionadoProcesamiento"
+        );
+
+        if (guardado && pedidos.some(p =>
+            String(p.id) === guardado && !gpFinalizado(p)
+        )) {
+            selector.value = guardado;
+        }
+
+        sessionStorage.removeItem(
+            "pedidoSeleccionadoProcesamiento"
+        );
+
+        cargarPedidoSeleccionado();
+    }
+
+    // -------------------------------------
+    // MOSTRAR PEDIDO
+    // -------------------------------------
+
+    function cargarPedidoSeleccionado() {
+
+        const id = selector.value;
+
+        pedidoActual = gpLeerPedidos().find(p =>
+            String(p.id) === String(id) && !gpFinalizado(p)
+        ) || null;
+
+        mensaje.textContent = "";
+
+        if (!pedidoActual) {
+
+            panel.hidden = true;
+
+            resumen.textContent =
+                "Selecciona un pedido para ver su detalle.";
+
+            indicador.textContent = "PASO 1 DE 2";
+
+            paso1.classList.add("activo");
+            paso1.classList.remove("completado");
+
+            paso2.classList.remove("activo");
+
+            vistoBueno.value = "";
+            destino.value = "";
+            destino.disabled = true;
+
+            botonAceptar.disabled = true;
+
+            return;
+        }
+
+        const cliente = pedidoActual.cliente || {};
+
+        const productos = pedidoActual.detalles ||
+            pedidoActual.productos || [];
+
+        resumen.textContent =
+            `${pedidoActual.id} · ${cliente.nombre || "Cliente"} · ` +
+            `${productos.length} producto(s) · ` +
+            `Total ${gpFormato(pedidoActual.total)} · ` +
+            `Estado: ${pedidoActual.estado || "Ingresado"}`;
+
+        // Mostrar el visto bueno único.
+        const anterior = pedidoActual.vistoBueno;
+
+        if (anterior) {
+            vistoBueno.value = anterior;
+        } else {
+            vistoBueno.value = "";
+        }
+
+        destino.value = pedidoActual.destino || "";
+
+        destino.disabled = vistoBueno.value !== "Si";
+
+        botonAceptar.disabled =
+            vistoBueno.value === "Si" && !destino.value;
+
+        if (vistoBueno.value !== "Si") {
+            botonAceptar.disabled = !vistoBueno.value;
+        }
+
+        panel.hidden = false;
+
+        indicador.textContent = "PASO 2 DE 2";
+
+        paso1.classList.remove("activo");
+        paso1.classList.add("completado");
+
+        paso2.classList.add("activo");
+    }
+
+    // -------------------------------------
+    // EVENTO DEL SELECTOR
+    // -------------------------------------
+
+    selector.addEventListener(
+        "change",
+        cargarPedidoSeleccionado
+    );
+
+    // -------------------------------------
+    // CAMBIO DE VISTO BUENO
+    // -------------------------------------
+
+    vistoBueno.addEventListener("change", () => {
+
+        destino.disabled = vistoBueno.value !== "Si";
+
+        if (vistoBueno.value !== "Si") {
+            destino.value = "";
+        }
+
+        botonAceptar.disabled =
+            !vistoBueno.value ||
+            (vistoBueno.value === "Si" && !destino.value);
+
+        mensaje.textContent = "";
+    });
+
+    // -------------------------------------
+    // CAMBIO DE DESTINO
+    // -------------------------------------
+
+    destino.addEventListener("change", () => {
+
+        botonAceptar.disabled =
+            vistoBueno.value !== "Si" || !destino.value;
+
+        mensaje.textContent = "";
+    });
+
+    // -------------------------------------
+    // VOLVER
+    // -------------------------------------
+
+    botonVolver.addEventListener("click", () => {
+
+        selector.value = "";
+
+        cargarPedidoSeleccionado();
+    });
+
+    // -------------------------------------
+    // GUARDAR PROCESAMIENTO
+    // -------------------------------------
+
+    botonAceptar.addEventListener("click", () => {
+
+        if (!pedidoActual) {
+            mensaje.textContent = "Selecciona un pedido.";
+            return;
+        }
+
+        if (!vistoBueno.value) {
+            mensaje.textContent = "Selecciona el Visto Bueno.";
+            return;
+        }
+
+        if (
+            vistoBueno.value === "Si" &&
+            !destino.value
+        ) {
+            mensaje.textContent = "Selecciona Producción o Bodega.";
+            return;
+        }
+
+        const pedidos = gpLeerPedidos();
+
+        const indice = pedidos.findIndex(p =>
+            String(p.id) === String(pedidoActual.id)
+        );
+
+        if (indice === -1 || gpFinalizado(pedidos[indice])) {
+            mensaje.textContent = "El pedido ya no está disponible.";
+            return;
+        }
+
+        // Guardar solamente un Visto Bueno.
+        pedidos[indice].vistoBueno = vistoBueno.value;
+
+        // Eliminar las aprobaciones dobles anteriores.
+        delete pedidos[indice].vistosBuenos;
+
+        if (vistoBueno.value === "Si") {
+
+            pedidos[indice].destino = destino.value;
+            pedidos[indice].estado = "Enviado";
+            pedidos[indice].fechaEnvio = new Date().toISOString();
+
+        } else if (vistoBueno.value === "No") {
+
+            pedidos[indice].destino = "";
+            pedidos[indice].estado = "Rechazado";
+
+        } else {
+
+            pedidos[indice].destino = "";
+            pedidos[indice].estado = "En revisión";
+        }
+
+        gpGuardarPedidos(pedidos);
+
+        if (vistoBueno.value === "Si") {
+            mensaje.textContent =
+                "Pedido enviado correctamente a " + destino.value + ".";
+        } else if (vistoBueno.value === "No") {
+            mensaje.textContent =
+                "El pedido fue rechazado.";
+        } else {
+            mensaje.textContent =
+                "Visto Bueno pendiente. El pedido sigue en revisión.";
+        }
+
+        // Actualizar la lista sin perder el mensaje.
+        const idAnterior = String(pedidoActual.id);
+
+        cargarPedidos();
+
+        if (selector.value === idAnterior) {
+            cargarPedidoSeleccionado();
+        }
+    });
+
+    // -------------------------------------
+    // INICIALIZAR
+    // -------------------------------------
+
+    cargarPedidos();
+}
+
+// =========================================
+// 5. INICIO SEGURO
+// =========================================
+
+console.log("Módulo de gestión de pedidos cargado correctamente.");
+
