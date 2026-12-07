@@ -433,7 +433,7 @@ function eliminarProducto(id) {
 
     
     
-}
+
 
 // ========================================
 // BUSCADOR
