@@ -1,12 +1,12 @@
 
 // ========================================
-// PEDIDOS INGRESADOS Y PROCESAMIENTO
+// SUPERGATO
 // INTEGRANTE 4 · RIU 5 Y RIU 7
-// Proyecto: SUPERGATO
-// Comparte pedidosSupergato con Integrante 2
+// PEDIDOS INGRESADOS Y PROCESAMIENTO
 // ========================================
 
 const GP_CLAVE_PEDIDOS = "pedidosSupergato";
+
 let gpPedidoSeleccionado = null;
 
 // ========================================
@@ -18,7 +18,9 @@ function gpLeerPedidos() {
         const datos = JSON.parse(
             localStorage.getItem(GP_CLAVE_PEDIDOS)
         );
+
         return Array.isArray(datos) ? datos : [];
+
     } catch {
         return [];
     }
@@ -51,8 +53,8 @@ function gpTexto(elemento, valor) {
     }
 }
 
-// Comprueba si el pedido ya terminó.
 function gpEsFinalizado(pedido) {
+
     const estado = String(pedido?.estado || "")
         .trim()
         .toLocaleLowerCase("es-CL");
@@ -61,8 +63,9 @@ function gpEsFinalizado(pedido) {
            estado === "rechazado";
 }
 
-// Validación del RUN chileno.
+// Validación RUN chileno.
 function gpValidarRun(run) {
+
     const limpio = String(run || "")
         .replace(/[^0-9kK]/g, "")
         .toUpperCase();
@@ -75,7 +78,9 @@ function gpValidarRun(run) {
     let factor = 2;
 
     for (let i = limpio.length - 2; i >= 0; i--) {
+
         suma += Number(limpio[i]) * factor;
+
         factor = factor === 7 ? 2 : factor + 1;
     }
 
@@ -90,8 +95,9 @@ function gpValidarRun(run) {
     return digito === limpio.slice(-1);
 }
 
-// Validación de teléfono móvil chileno.
+// Validación teléfono chileno.
 function gpValidarTelefono(telefono) {
+
     const limpio = String(telefono || "")
         .replace(/[\s().-]/g, "");
 
@@ -99,43 +105,61 @@ function gpValidarTelefono(telefono) {
 }
 
 // ========================================
-// 2. CARGA DE LAS INTERFACES
+// 2. CARGA DE INTERFACES
 // ========================================
 
 function cargarVistaPedidosIngresados(contenedor) {
+
     fetch("pedidos-ingresados.html")
         .then(respuesta => {
+
             if (!respuesta.ok) {
-                throw new Error("No se pudo cargar pedidos-ingresados.html");
+                throw new Error(
+                    "No se pudo cargar pedidos-ingresados.html"
+                );
             }
+
             return respuesta.text();
         })
         .then(html => {
+
             contenedor.innerHTML = html;
+
             gpInicializarIngresados();
         })
         .catch(error => {
+
             contenedor.textContent =
                 "No se pudo cargar la gestión de pedidos.";
+
             console.error(error);
         });
 }
 
 function cargarVistaProcesamiento(contenedor) {
+
     fetch("procesamiento.html")
         .then(respuesta => {
+
             if (!respuesta.ok) {
-                throw new Error("No se pudo cargar procesamiento.html");
+                throw new Error(
+                    "No se pudo cargar procesamiento.html"
+                );
             }
+
             return respuesta.text();
         })
         .then(html => {
+
             contenedor.innerHTML = html;
+
             gpInicializarProcesamiento();
         })
         .catch(error => {
+
             contenedor.textContent =
                 "No se pudo cargar el procesamiento de pedidos.";
+
             console.error(error);
         });
 }
@@ -148,21 +172,34 @@ function gpInicializarIngresados() {
 
     const buscar = document.getElementById("gp-buscar");
     const filtro = document.getElementById("gp-filtro-estado");
+
     const editar = document.getElementById("gp-editar");
     const eliminar = document.getElementById("gp-eliminar");
-    const procesar = document.getElementById("gp-ir-procesamiento");
-    const panel = document.getElementById("gp-panel-edicion");
-    const dialogo = document.getElementById("gp-confirmar-eliminar");
 
-    // Seleccionar un solo pedido.
+    const procesar = document.getElementById(
+        "gp-ir-procesamiento"
+    );
+
+    const panel = document.getElementById("gp-panel-edicion");
+
+    const dialogo = document.getElementById(
+        "gp-confirmar-eliminar"
+    );
+
+    // ------------------------------------
+    // SELECCIONAR UN PEDIDO
+    // ------------------------------------
+
     function seleccionar(id) {
+
         gpPedidoSeleccionado = id;
 
         const pedido = gpLeerPedidos().find(
             p => String(p.id) === String(id)
         );
 
-        const bloqueado = !pedido || gpEsFinalizado(pedido);
+        const bloqueado =
+            !pedido || gpEsFinalizado(pedido);
 
         editar.disabled = bloqueado;
         eliminar.disabled = bloqueado;
@@ -171,12 +208,14 @@ function gpInicializarIngresados() {
         gpRenderLista();
     }
 
-    // Mostrar pedidos y aplicar filtros.
+    // ------------------------------------
+    // MOSTRAR LISTA
+    // ------------------------------------
+
     function gpRenderLista() {
 
         const pedidos = gpLeerPedidos();
 
-        // Evitar conservar selecciones inexistentes.
         if (
             gpPedidoSeleccionado !== null &&
             !pedidos.some(
@@ -215,7 +254,9 @@ function gpInicializarIngresados() {
             pedidos.length
         );
 
-        const tbody = document.getElementById("gp-lista-pedidos");
+        const tbody = document.getElementById(
+            "gp-lista-pedidos"
+        );
 
         tbody.innerHTML = "";
 
@@ -274,9 +315,10 @@ function gpInicializarIngresados() {
             ].forEach(valor => {
 
                 const td = document.createElement("td");
-                td.textContent = valor;
-                tr.appendChild(td);
 
+                td.textContent = valor;
+
+                tr.appendChild(td);
             });
 
             const estadoTd = document.createElement("td");
@@ -298,14 +340,14 @@ function gpInicializarIngresados() {
             tr.addEventListener("click", evento => {
 
                 if (evento.target !== radio) {
+
                     radio.checked = true;
+
                     seleccionar(p.id);
                 }
-
             });
 
             tbody.appendChild(tr);
-
         });
 
         const seleccionado = pedidos.find(
@@ -320,11 +362,17 @@ function gpInicializarIngresados() {
         procesar.disabled = bloqueado;
     }
 
-    // Búsqueda y filtros.
+    // ------------------------------------
+    // BUSCAR Y FILTRAR
+    // ------------------------------------
+
     buscar.addEventListener("input", gpRenderLista);
     filtro.addEventListener("change", gpRenderLista);
 
-    // Abrir edición.
+    // ------------------------------------
+    // EDITAR PEDIDO
+    // ------------------------------------
+
     editar.addEventListener("click", () => {
 
         const pedido = gpLeerPedidos().find(
@@ -334,10 +382,12 @@ function gpInicializarIngresados() {
         if (!pedido) return;
 
         if (gpEsFinalizado(pedido)) {
+
             gpTexto(
                 document.getElementById("gp-mensaje"),
                 "Los pedidos enviados o rechazados ya no se pueden editar."
             );
+
             gpRenderLista();
             return;
         }
@@ -373,7 +423,10 @@ function gpInicializarIngresados() {
             panel.hidden = true;
         });
 
-    // Guardar edición y validar datos.
+    // ------------------------------------
+    // GUARDAR EDICIÓN
+    // ------------------------------------
+
     document.getElementById("gp-form-edicion")
         .addEventListener("submit", evento => {
 
@@ -388,6 +441,7 @@ function gpInicializarIngresados() {
             if (!pedido) return;
 
             if (gpEsFinalizado(pedido)) {
+
                 panel.hidden = true;
 
                 gpTexto(
@@ -415,35 +469,47 @@ function gpInicializarIngresados() {
 
                 direccion: document.getElementById("gp-edit-direccion")
                     .value.trim()
-
             };
 
             if (
                 cliente.nombre.length < 3 ||
                 cliente.direccion.length < 5
             ) {
-                alert("Revisa el nombre y la dirección del cliente.");
+
+                alert(
+                    "Revisa el nombre y la dirección del cliente."
+                );
+
                 return;
             }
 
             if (!gpValidarRun(cliente.run)) {
-                alert("El RUN ingresado no es válido. Revisa el dígito verificador.");
+
+                alert(
+                    "El RUN ingresado no es válido. Revisa el dígito verificador."
+                );
+
                 return;
             }
 
             if (!gpValidarTelefono(cliente.telefono)) {
+
                 alert("Ingresa un teléfono chileno válido.");
+
                 return;
             }
 
             if (
                 !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.correo)
             ) {
+
                 alert("Ingresa un correo electrónico válido.");
+
                 return;
             }
 
             pedido.cliente = cliente;
+
             pedido.actualizado = new Date().toISOString();
 
             gpGuardarPedidos(pedidos);
@@ -458,7 +524,10 @@ function gpInicializarIngresados() {
             gpRenderLista();
         });
 
-    // Confirmación de eliminación.
+    // ------------------------------------
+    // ELIMINAR PEDIDO
+    // ------------------------------------
+
     eliminar.addEventListener("click", () => {
 
         const pedido = gpLeerPedidos().find(
@@ -477,8 +546,13 @@ function gpInicializarIngresados() {
         }
 
         if (typeof dialogo.showModal === "function") {
+
             dialogo.showModal();
-        } else if (confirm("¿Eliminar el pedido seleccionado?")) {
+
+        } else if (
+            confirm("¿Eliminar el pedido seleccionado?")
+        ) {
+
             gpEliminarSeleccionado();
         }
     });
@@ -490,11 +564,12 @@ function gpInicializarIngresados() {
 
     document.getElementById("gp-si-eliminar")
         .addEventListener("click", () => {
+
             dialogo.close();
+
             gpEliminarSeleccionado();
         });
 
-    // Eliminar definitivamente.
     function gpEliminarSeleccionado() {
 
         const pedidos = gpLeerPedidos();
@@ -523,6 +598,7 @@ function gpInicializarIngresados() {
         gpGuardarPedidos(restantes);
 
         gpPedidoSeleccionado = null;
+
         panel.hidden = true;
 
         gpTexto(
@@ -533,7 +609,10 @@ function gpInicializarIngresados() {
         gpRenderLista();
     }
 
-    // Ir al procesamiento.
+    // ------------------------------------
+    // IR A PROCESAMIENTO
+    // ------------------------------------
+
     procesar.addEventListener("click", () => {
 
         const pedido = gpLeerPedidos().find(
@@ -564,103 +643,188 @@ function gpInicializarIngresados() {
 
 // ========================================
 // 4. RIU 7: PROCESAMIENTO DE PEDIDOS
+// UN SOLO VISTO BUENO
 // ========================================
 
 function gpInicializarProcesamiento() {
 
-    const selector = document.getElementById("gp-pedido-proceso");
+    const selector = document.getElementById(
+        "gp-pedido-proceso"
+    );
 
-    const etapa1 = document.getElementById("gp-etapa-validacion");
-    const etapa2 = document.getElementById("gp-etapa-derivacion");
+    const panel = document.getElementById(
+        "gp-etapa-validacion"
+    );
+
+    const resumen = document.getElementById(
+        "gp-resumen-proceso"
+    );
+
+    const vistoBueno = document.getElementById(
+        "gp-visto-bueno"
+    );
+
+    const destino = document.getElementById(
+        "gp-destino"
+    );
+
+    const botonVolver = document.getElementById(
+        "gp-volver-listado"
+    );
+
+    const botonAceptar = document.getElementById(
+        "gp-aceptar-proceso"
+    );
+
+    const mensaje = document.getElementById(
+        "gp-mensaje-proceso"
+    );
+
+    const indicador = document.getElementById(
+        "gp-etapa-indicador"
+    );
+
+    const paso1 = document.getElementById("gp-paso-1");
+    const paso2 = document.getElementById("gp-paso-2");
 
     let pedidoActual = null;
 
-    // Mostrar información del pedido.
-    function actualizarResumen() {
+    // ------------------------------------
+    // LEER EL VISTO BUENO ANTERIOR
+    // ------------------------------------
 
-        const p = pedidoActual;
+    function obtenerVistoBueno(pedido) {
 
-        const resumen =
-            document.getElementById("gp-resumen-proceso");
+        if (pedido.vistoBueno) {
 
-        if (!p) {
+            if (pedido.vistoBueno === "Aprobado") {
+                return "Si";
+            }
+
+            if (pedido.vistoBueno === "Rechazado") {
+                return "No";
+            }
+
+            return pedido.vistoBueno;
+        }
+
+        // Compatibilidad con pedidos antiguos.
+        const antiguos = pedido.vistosBuenos || {};
+
+        const administracion = antiguos.administracion;
+        const stock = antiguos.stock;
+
+        if (
+            administracion &&
+            administracion === stock
+        ) {
+
+            if (administracion === "Aprobado") return "Si";
+
+            if (administracion === "Rechazado") return "No";
+
+            if (
+                ["Si", "No", "Pendiente"].includes(administracion)
+            ) {
+                return administracion;
+            }
+        }
+
+        return "";
+    }
+
+    // ------------------------------------
+    // MOSTRAR RESUMEN
+    // ------------------------------------
+
+    function actualizarInterfaz() {
+
+        if (!pedidoActual) {
+
+            panel.hidden = true;
 
             resumen.textContent =
                 "Selecciona un pedido para ver su detalle.";
 
-            etapa1.hidden = true;
-            etapa2.hidden = true;
+            indicador.textContent = "PASO 1 DE 2";
+
+            paso1.className = "gp-paso activo";
+            paso2.className = "gp-paso";
+
+            botonAceptar.disabled = true;
 
             return;
         }
 
-        const cliente = p.cliente || {};
+        const cliente = pedidoActual.cliente || {};
 
-        const articulos = Array.isArray(p.productos)
-            ? p.productos
-            : (p.detalles || []);
+        const articulos = Array.isArray(pedidoActual.items)
+            ? pedidoActual.items
+            : Array.isArray(pedidoActual.productos)
+                ? pedidoActual.productos
+                : Array.isArray(pedidoActual.detalles)
+                    ? pedidoActual.detalles
+                    : [];
 
         resumen.textContent =
-            `${p.id} · ${cliente.nombre || "Cliente"} · ` +
+            `${pedidoActual.id} · ` +
+            `${cliente.nombre || "Cliente"} · ` +
             `${articulos.length} producto(s) · ` +
-            `Total ${gpFormato(p.total)} · ` +
-            `Estado: ${p.estado || "Ingresado"}`;
+            `Total ${gpFormato(pedidoActual.total)} · ` +
+            `Estado: ${pedidoActual.estado || "Ingresado"}`;
 
-        const vb = p.vistosBuenos || {
-            administracion: "Pendiente",
-            stock: "Pendiente"
-        };
+        // Cargar el único visto bueno.
+        vistoBueno.value = obtenerVistoBueno(pedidoActual);
 
-        document.getElementById("gp-vb-administracion").value =
-            vb.administracion || "Pendiente";
+        // Recuperar el destino.
+        destino.value = pedidoActual.destino || "";
 
-        document.getElementById("gp-vb-stock").value =
-            vb.stock || "Pendiente";
+        // Habilitar destino solo cuando exista
+        // una opción seleccionada en Visto Bueno.
+        destino.disabled = vistoBueno.value === "";
 
-        document.getElementById("gp-destino").value =
-            p.destino || "";
+        // Aceptar requiere ambos campos.
+        botonAceptar.disabled =
+            !vistoBueno.value || !destino.value;
 
-        const etapa = Number(p.etapa || 1);
+        panel.hidden = false;
 
-        etapa1.hidden = etapa !== 1;
-        etapa2.hidden = etapa !== 2;
+        indicador.textContent = "PASO 2 DE 2";
 
-        document.getElementById("gp-etapa-indicador")
-            .textContent = `ETAPA ${etapa} DE 2`;
-
-        document.getElementById("gp-paso-1").className =
-            "gp-paso " +
-            (etapa === 1 ? "activo" : "completado");
-
-        document.getElementById("gp-paso-2").className =
-            "gp-paso " +
-            (etapa === 2 ? "activo" : "");
+        paso1.className = "gp-paso completado";
+        paso2.className = "gp-paso activo";
     }
 
-    // Cargar solamente pedidos pendientes.
+    // ------------------------------------
+    // CARGAR PEDIDOS PENDIENTES
+    // ------------------------------------
+
     function recargarSelector() {
 
         const pedidos = gpLeerPedidos();
 
         const seleccionAnterior = selector.value;
 
-        selector.innerHTML =
-            '<option value="">Selecciona un pedido pendiente</option>';
+        selector.innerHTML = `
+            <option value="">
+                Selecciona un pedido pendiente
+            </option>
+        `;
 
         pedidos
             .filter(p => !gpEsFinalizado(p))
-            .forEach(p => {
+            .forEach(pedido => {
 
                 const opcion = document.createElement("option");
 
-                opcion.value = p.id;
+                opcion.value = pedido.id;
 
                 opcion.textContent =
-                    `${p.id} · ${(p.cliente || {}).nombre || "Cliente"} · ` +
-                    `${p.estado || "Ingresado"}`;
+                    `${pedido.id} · ` +
+                    `${(pedido.cliente || {}).nombre || "Cliente"} · ` +
+                    `${pedido.estado || "Ingresado"}`;
 
                 selector.appendChild(opcion);
-
             });
 
         const guardado = sessionStorage.getItem(
@@ -669,15 +833,14 @@ function gpInicializarProcesamiento() {
 
         const preferido = guardado || seleccionAnterior;
 
-        const pendiente = pedidos.find(
-            p =>
-                String(p.id) === String(preferido) &&
-                !gpEsFinalizado(p)
+        const existe = pedidos.find(p =>
+            String(p.id) === String(preferido) &&
+            !gpEsFinalizado(p)
         );
 
-        if (pendiente) {
-            selector.value = String(pendiente.id);
-        }
+        selector.value = existe
+            ? String(existe.id)
+            : "";
 
         sessionStorage.removeItem(
             "pedidoSeleccionadoProcesamiento"
@@ -686,29 +849,45 @@ function gpInicializarProcesamiento() {
         cargarPedido();
     }
 
-    // Cargar pedido seleccionado.
+    // ------------------------------------
+    // CARGAR PEDIDO SELECCIONADO
+    // ------------------------------------
+
     function cargarPedido() {
 
-        pedidoActual = gpLeerPedidos().find(
-            p =>
-                String(p.id) === String(selector.value) &&
-                !gpEsFinalizado(p)
+        pedidoActual = gpLeerPedidos().find(p =>
+            String(p.id) === String(selector.value) &&
+            !gpEsFinalizado(p)
         ) || null;
 
-        actualizarResumen();
+        mensaje.textContent = "";
+
+        if (!pedidoActual) {
+
+            vistoBueno.value = "";
+            destino.value = "";
+            destino.disabled = true;
+        }
+
+        actualizarInterfaz();
     }
 
-    // Guardar cambios comprobando el estado real.
+    // ------------------------------------
+    // GUARDAR PEDIDO
+    // ------------------------------------
+
     function persistir() {
+
+        if (!pedidoActual) return false;
 
         const pedidos = gpLeerPedidos();
 
-        const indice = pedidos.findIndex(
-            p => String(p.id) === String(pedidoActual?.id)
+        const indice = pedidos.findIndex(p =>
+            String(p.id) === String(pedidoActual.id)
         );
 
         if (
-            indice < 0 ||
+            indice === -1 ||
             gpEsFinalizado(pedidos[indice])
         ) {
             return false;
@@ -721,193 +900,159 @@ function gpInicializarProcesamiento() {
         return true;
     }
 
-    selector.addEventListener("change", cargarPedido);
+    // ------------------------------------
+    // CAMBIAR VISTO BUENO
+    // ------------------------------------
 
-    // ETAPA 1: guardar vistos buenos.
-    document.getElementById("gp-guardar-validacion")
-        .addEventListener("click", () => {
+    vistoBueno.addEventListener("change", () => {
 
-            if (!pedidoActual) return;
+        destino.disabled = vistoBueno.value === "";
 
-            if (gpEsFinalizado(pedidoActual)) {
+        if (!vistoBueno.value) {
+            destino.value = "";
+        }
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "Este pedido ya está finalizado y no admite cambios."
-                );
+        botonAceptar.disabled =
+            !vistoBueno.value || !destino.value;
 
-                recargarSelector();
-                return;
-            }
+        mensaje.textContent = "";
+    });
 
-            pedidoActual.vistosBuenos = {
+    // ------------------------------------
+    // CAMBIAR DESTINO
+    // ------------------------------------
 
-                administracion:
-                    document.getElementById("gp-vb-administracion").value,
+    destino.addEventListener("change", () => {
 
-                stock:
-                    document.getElementById("gp-vb-stock").value
+        botonAceptar.disabled =
+            !vistoBueno.value || !destino.value;
 
-            };
+        mensaje.textContent = "";
+    });
 
-            // Si alguno rechaza, el pedido queda finalizado.
-            if (
-                Object.values(pedidoActual.vistosBuenos)
-                    .includes("Rechazado")
-            ) {
+    // ------------------------------------
+    // VOLVER
+    // ------------------------------------
 
-                pedidoActual.estado = "Rechazado";
+    botonVolver.addEventListener("click", () => {
 
-                if (!persistir()) {
+        selector.value = "";
 
-                    gpTexto(
-                        document.getElementById("gp-mensaje-proceso"),
-                        "No se pudo guardar el rechazo. Actualiza el listado."
-                    );
+        pedidoActual = null;
 
-                    recargarSelector();
-                    return;
-                }
+        vistoBueno.value = "";
+        destino.value = "";
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "El pedido fue rechazado. No puede enviarse a Producción o Bodega."
-                );
+        destino.disabled = true;
 
-                recargarSelector();
-                return;
-            }
+        mensaje.textContent = "";
 
-            // Ambos vistos buenos deben estar aprobados.
-            if (
-                Object.values(pedidoActual.vistosBuenos)
-                    .some(valor => valor !== "Aprobado")
-            ) {
+        actualizarInterfaz();
+    });
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "Para avanzar, ambos vistos buenos deben estar aprobados."
-                );
+    // ------------------------------------
+    // ACEPTAR
+    // ------------------------------------
 
-                return;
-            }
+    botonAceptar.addEventListener("click", () => {
 
-            pedidoActual.estado = "Aprobado";
-            pedidoActual.etapa = 2;
+        if (!pedidoActual) return;
 
-            if (!persistir()) {
+        if (
+            !vistoBueno.value ||
+            !destino.value
+        ) {
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "No se pudo guardar la aprobación. Actualiza el listado."
-                );
+            mensaje.textContent =
+                "Debes completar el Visto Bueno y el destino.";
 
-                recargarSelector();
-                return;
-            }
+            return;
+        }
 
-            gpTexto(
-                document.getElementById("gp-mensaje-proceso"),
-                "Validación aprobada. Continúa con la etapa 2."
-            );
+        if (
+            !["Si", "No", "Pendiente"].includes(vistoBueno.value)
+        ) {
 
-            actualizarResumen();
-        });
+            mensaje.textContent =
+                "Selecciona un Visto Bueno válido.";
 
-    // Volver a la primera etapa.
-    document.getElementById("gp-volver-validacion")
-        .addEventListener("click", () => {
+            return;
+        }
 
-            if (
-                !pedidoActual ||
-                gpEsFinalizado(pedidoActual)
-            ) {
-                return;
-            }
+        if (
+            !["Producción", "Bodega"].includes(destino.value)
+        ) {
 
-            pedidoActual.etapa = 1;
+            mensaje.textContent =
+                "Selecciona un destino válido.";
 
-            if (!persistir()) {
+            return;
+        }
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "No se pudo actualizar la etapa del pedido."
-                );
+        // Guardar un único Visto Bueno.
+        pedidoActual.vistoBueno = vistoBueno.value;
 
-                recargarSelector();
-                return;
-            }
+        // Eliminar el sistema anterior de dos aprobaciones.
+        delete pedidoActual.vistosBuenos;
 
-            actualizarResumen();
-        });
+        // Guardar destino.
+        pedidoActual.destino = destino.value;
 
-    // ETAPA 2: enviar a Producción o Bodega.
-    document.getElementById("gp-enviar-destino")
-        .addEventListener("click", () => {
+        // Actualizar estado.
+        if (vistoBueno.value === "Si") {
 
-            if (
-                !pedidoActual ||
-                gpEsFinalizado(pedidoActual) ||
-                Number(pedidoActual.etapa) !== 2
-            ) {
-                return;
-            }
-
-            const destino =
-                document.getElementById("gp-destino").value;
-
-            if (!destino) {
-
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "Selecciona Producción o Bodega."
-                );
-
-                return;
-            }
-
-            if (
-                !["Producción", "Bodega"].includes(destino)
-            ) {
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "El destino seleccionado no es válido."
-                );
-
-                return;
-            }
-
-            if (
-                !confirm(
-                    `¿Confirmas el envío del pedido ${pedidoActual.id} a ${destino}?`
-                )
-            ) {
-                return;
-            }
-
-            pedidoActual.destino = destino;
             pedidoActual.estado = "Enviado";
-            pedidoActual.fechaEnvio = new Date().toISOString();
-            pedidoActual.etapa = 3;
 
-            if (!persistir()) {
+            pedidoActual.fechaEnvio =
+                new Date().toISOString();
 
-                gpTexto(
-                    document.getElementById("gp-mensaje-proceso"),
-                    "No se pudo guardar el envío porque el pedido cambió o ya fue finalizado."
-                );
+        } else if (vistoBueno.value === "No") {
 
-                recargarSelector();
-                return;
-            }
+            pedidoActual.estado = "Rechazado";
 
-            gpTexto(
-                document.getElementById("gp-mensaje-proceso"),
-                `Pedido enviado correctamente a ${destino}.`
-            );
+        } else {
 
-            recargarSelector();
-        });
+            pedidoActual.estado = "Ingresado";
+        }
+
+        if (!persistir()) {
+
+            mensaje.textContent =
+                "No se pudo guardar el pedido. Actualiza la página.";
+
+            return;
+        }
+
+        let resultado;
+
+        if (vistoBueno.value === "Si") {
+
+            resultado =
+                `Pedido enviado correctamente a ${destino.value}.`;
+
+        } else if (vistoBueno.value === "No") {
+
+            resultado =
+                "Pedido rechazado correctamente.";
+
+        } else {
+
+            resultado =
+                "Visto Bueno pendiente guardado correctamente.";
+        }
+
+        // Actualizar listado.
+        recargarSelector();
+
+        // Mostrar resultado incluso si el pedido
+        // desaparece de la lista por quedar finalizado.
+        mensaje.textContent = resultado;
+    });
+
+    // ------------------------------------
+    // INICIO
+    // ------------------------------------
 
     recargarSelector();
 }
+
