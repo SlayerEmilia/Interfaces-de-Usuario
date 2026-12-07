@@ -1,4 +1,8 @@
 
+/* =========================================
+   CONFIGURACIÓN GENERAL
+========================================= */
+
 * {
     margin: 0;
     padding: 0;
@@ -18,6 +22,10 @@ body {
     padding: 20px;
     min-height: 100vh;
 }
+
+/* =========================================
+   INSTRUCCIONES Y CREDENCIALES
+========================================= */
 
 .caja-instrucciones {
     background: white;
@@ -58,6 +66,10 @@ body {
     font-size: 14px;
 }
 
+/* =========================================
+   APLICACIÓN
+========================================= */
+
 .aplicacion {
     background: white;
     border-radius: 10px;
@@ -66,6 +78,10 @@ body {
     flex-direction: column;
     min-height: calc(100vh - 40px);
 }
+
+/* =========================================
+   ENCABEZADO
+========================================= */
 
 .encabezado {
     background: #d62828;
@@ -112,7 +128,10 @@ body {
     cursor: pointer;
 }
 
-/* Navegación */
+/* =========================================
+   NAVEGACIÓN
+========================================= */
+
 .navegacion {
     padding: 15px 30px;
     border-bottom: 1px solid #eee;
@@ -132,7 +151,10 @@ body {
     background: #f4c430;
 }
 
-/* Login */
+/* =========================================
+   LOGIN
+========================================= */
+
 .contenido {
     flex: 1;
     display: flex;
@@ -255,6 +277,10 @@ body {
     font-size: 10px;
 }
 
+/* =========================================
+   DASHBOARD
+========================================= */
+
 .dashboard {
     padding: 45px;
     flex: 1;
@@ -311,7 +337,10 @@ body {
     margin-bottom: 12px;
 }
 
-/* Pie de página */
+/* =========================================
+   PIE DE PÁGINA
+========================================= */
+
 .pie-pagina {
     background: #d62828;
     color: white;
@@ -340,7 +369,10 @@ body {
     cursor: pointer;
 }
 
-/* Redes sociales */
+/* =========================================
+   REDES SOCIALES Y COPYRIGHT
+========================================= */
+
 .redes-y-copyright {
     display: flex;
     flex-direction: column;
@@ -382,25 +414,34 @@ body {
     margin: 0;
 }
 
-/* Ventana de bloqueo */
+/* =========================================
+   VENTANA DE BLOQUEO Y MODALES
+========================================= */
+
 .fondo-modal {
     position: fixed;
     inset: 0;
+    width: 100%;
+    height: 100%;
     background: rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
-    z-index: 100;
+    z-index: 9999;
 }
 
 .modal {
+    position: relative;
     background: white;
     border-radius: 12px;
     padding: 30px;
     width: 100%;
     max-width: 400px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
     text-align: center;
+    margin: auto;
 }
 
 .modal h2 {
@@ -422,6 +463,74 @@ body {
     cursor: pointer;
 }
 
+.modal button:hover {
+    background: #b81e1e;
+}
+
+/* =========================================
+   CENTRADO GENERAL DE VENTANAS EMERGENTES
+========================================= */
+
+.fondo-modal,
+.modal-overlay,
+.modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 9999 !important;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* Centrar el contenido de cada ventana */
+
+.fondo-modal .modal,
+.modal-overlay .modal,
+.modal-backdrop .modal {
+    position: relative !important;
+    margin: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: min(100%, 450px);
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+/* =========================================
+   VENTANAS HTML DIALOG
+========================================= */
+
+dialog {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    max-width: min(450px, calc(100vw - 40px));
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    border: none;
+    border-radius: 12px;
+    padding: 25px;
+    background: white;
+    color: #111;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.25);
+}
+
+dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+/* =========================================
+   ESTADOS GENERALES
+========================================= */
+
 .contenedor.logueado {
     display: block;
 }
@@ -430,12 +539,35 @@ body {
     display: none;
 }
 
+body.logueado .contenedor {
+    display: block;
+    padding: 0;
+}
+
+body.logueado .instrucciones {
+    display: none;
+}
+
+body.logueado .aplicacion {
+    min-height: 100vh;
+    border-radius: 0;
+}
+
+body.logueado .dashboard {
+    min-height: 370px;
+}
+
+/* Ocultar elementos */
 [hidden] {
     display: none !important;
 }
 
-/* Adaptación para pantallas pequeñas */
+/* =========================================
+   RESPONSIVE: TABLETS Y PANTALLAS MEDIANAS
+========================================= */
+
 @media (max-width: 900px) {
+
     .contenedor {
         display: block;
         padding: 10px;
@@ -462,3 +594,54 @@ body {
         align-items: center;
     }
 }
+
+/* =========================================
+   RESPONSIVE: CELULARES
+========================================= */
+
+@media (max-width: 700px) {
+
+    .encabezado {
+        padding: 12px 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .navegacion {
+        padding: 10px;
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .dashboard {
+        padding: 25px 15px;
+    }
+
+    .menu-footer {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .fondo-modal,
+    .modal-overlay,
+    .modal-backdrop {
+        padding: 15px;
+    }
+
+    .fondo-modal .modal,
+    .modal-overlay .modal,
+    .modal-backdrop .modal {
+        max-width: 100%;
+        max-height: calc(100vh - 30px);
+    }
+
+    dialog {
+        max-width: calc(100vw - 30px);
+        max-height: calc(100vh - 30px);
+    }
+}
+
+
