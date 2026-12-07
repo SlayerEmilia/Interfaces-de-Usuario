@@ -46,12 +46,34 @@ function cargarVistaProductos(contenedor) {
 
             console.error(error);
         });
+}  
+
+
+function sincronizarEstadoPorStock(producto) {
+    const stock = Number(producto.stock) || 0;
+
+    // Si no hay stock, se deshabilita automáticamente.
+    if (stock <= 0) {
+        producto.habilitado = false;
+        producto.deshabilitadoPorStock = true;
+    }
+
+    // Si vuelve el stock, se habilita si fue deshabilitado
+    // automáticamente por falta de stock.
+    else if (producto.deshabilitadoPorStock === true) {
+        producto.habilitado = true;
+        producto.deshabilitadoPorStock = false;
+    }
+
+    return producto;
 }
+
 
 // Inicializar módulo
 function iniciarModuloProductos() {
 
-    productosActuales = obtenerProductos();
+    productosActuales = obtenerProductos().map(sincronizarEstadoPorStock);
+guardarProductos(productosActuales);
 
     document.getElementById("formProducto")
         .addEventListener("submit", guardarProducto);
@@ -143,14 +165,14 @@ function guardarProducto(evento) {
 
         const productoAnterior = productosActuales[indice];
 
-        productosActuales[indice] = {
-            ...productoAnterior,
-            nombre,
-            categoria,
-            precio,
-            stock,
-            descripcion
-        };
+        productosActuales[indice] = sincronizarEstadoPorStock({
+    ...productoAnterior,
+    nombre,
+    categoria,
+    precio,
+    stock,
+    descripcion
+});
 
         mostrarMensaje("Producto actualizado correctamente.");
 
@@ -159,14 +181,15 @@ function guardarProducto(evento) {
         // REGISTRAR PRODUCTO
 
         const nuevo = {
-            id: Date.now().toString(),
-            nombre,
-            categoria,
-            precio,
-            stock,
-            descripcion,
-            habilitado: true
-        };
+    id: Date.now().toString(),
+    nombre,
+    categoria,
+    precio,
+    stock,
+    descripcion,
+    habilitado: stock > 0,
+    deshabilitadoPorStock: stock <= 0
+};
 
         productosActuales.push(nuevo);
 
@@ -385,23 +408,31 @@ function eliminarProducto(id) {
 // ========================================
 // HABILITAR Y DESHABILITAR
 // ========================================
-
-function cambiarEstado(id) {
-
+    function cambiarEstado(id) {
     const indice = productosActuales.findIndex(
         producto => producto.id === id
     );
 
     if (indice === -1) return;
 
-    productosActuales[indice].habilitado =
-        !productosActuales[indice].habilitado;
+    const producto = productosActuales[indice];
+
+    if (Number(producto.stock) <= 0) {
+        alert("No se puede habilitar un producto sin stock.");
+        return;
+    }
+
+    producto.habilitado = !producto.habilitado;
+    producto.deshabilitadoPorStock = false;
 
     guardarProductos(productosActuales);
-
     mostrarProductos();
 
     mostrarMensaje("Estado del producto actualizado.");
+}
+
+    
+    
 }
 
 // ========================================
