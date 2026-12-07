@@ -1,3 +1,4 @@
+
 // ========================================
 // PEDIDOS INGRESADOS Y PROCESAMIENTO
 // INTEGRANTE 4 · RIU 5 Y RIU 7
@@ -573,19 +574,6 @@ function gpInicializarProcesamiento() {
     const etapa2 = document.getElementById("gp-etapa-derivacion");
 
     let pedidoActual = null;
-    let destinoPendiente = "";
-
-    // Elementos de la ventana personalizada.
-    const dialogoEnvio = document.getElementById("gp-dialogo-envio");
-
-    const textoConfirmacion =
-        document.getElementById("gp-texto-confirmacion");
-
-    const botonCancelarEnvio =
-        document.getElementById("gp-cancelar-envio");
-
-    const botonConfirmarEnvio =
-        document.getElementById("gp-confirmar-envio");
 
     // Mostrar información del pedido.
     function actualizarResumen() {
@@ -853,7 +841,7 @@ function gpInicializarProcesamiento() {
             actualizarResumen();
         });
 
-    // ETAPA 2: abrir confirmación personalizada.
+    // ETAPA 2: enviar a Producción o Bodega.
     document.getElementById("gp-enviar-destino")
         .addEventListener("click", () => {
 
@@ -889,74 +877,37 @@ function gpInicializarProcesamiento() {
                 return;
             }
 
-            destinoPendiente = destino;
+            if (
+                !confirm(
+                    `¿Confirmas el envío del pedido ${pedidoActual.id} a ${destino}?`
+                )
+            ) {
+                return;
+            }
 
-            textoConfirmacion.textContent =
-                `¿Confirmas el envío del pedido ${pedidoActual.id} a ${destino}?`;
+            pedidoActual.destino = destino;
+            pedidoActual.estado = "Enviado";
+            pedidoActual.fechaEnvio = new Date().toISOString();
+            pedidoActual.etapa = 3;
 
-            dialogoEnvio.showModal();
-        });
+            if (!persistir()) {
 
-    // Cancelar el envío.
-    botonCancelarEnvio.addEventListener("click", () => {
+                gpTexto(
+                    document.getElementById("gp-mensaje-proceso"),
+                    "No se pudo guardar el envío porque el pedido cambió o ya fue finalizado."
+                );
 
-        dialogoEnvio.close();
-        destinoPendiente = "";
-
-    });
-
-    // Confirmar y guardar el envío.
-    botonConfirmarEnvio.addEventListener("click", () => {
-
-        if (
-            !pedidoActual ||
-            !destinoPendiente ||
-            gpEsFinalizado(pedidoActual)
-        ) {
-            dialogoEnvio.close();
-            destinoPendiente = "";
-            return;
-        }
-
-        const destino = destinoPendiente;
-
-        dialogoEnvio.close();
-        destinoPendiente = "";
-
-        pedidoActual.destino = destino;
-        pedidoActual.estado = "Enviado";
-        pedidoActual.fechaEnvio = new Date().toISOString();
-        pedidoActual.etapa = 3;
-
-        if (!persistir()) {
+                recargarSelector();
+                return;
+            }
 
             gpTexto(
                 document.getElementById("gp-mensaje-proceso"),
-                "No se pudo guardar el envío porque el pedido cambió o ya fue finalizado."
+                `Pedido enviado correctamente a ${destino}.`
             );
 
             recargarSelector();
-            return;
-        }
-
-        gpTexto(
-            document.getElementById("gp-mensaje-proceso"),
-            `Pedido enviado correctamente a ${destino}.`
-        );
-
-        recargarSelector();
-
-    });
-
-    // Cerrar al hacer clic fuera de la ventana.
-    dialogoEnvio.addEventListener("click", evento => {
-
-        if (evento.target === dialogoEnvio) {
-            dialogoEnvio.close();
-            destinoPendiente = "";
-        }
-
-    });
+        });
 
     recargarSelector();
 }
