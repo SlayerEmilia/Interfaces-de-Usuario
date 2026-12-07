@@ -1,1058 +1,514 @@
 
-// ========================================
-// SUPERGATO
-// INTEGRANTE 4 · RIU 5 Y RIU 7
-// PEDIDOS INGRESADOS Y PROCESAMIENTO
-// ========================================
+/* ========================================
+   SUPERGATO
+   INTEGRANTE 4 · RIU 5 Y RIU 7
+   PEDIDOS INGRESADOS Y PROCESAMIENTO
+======================================== */
 
-const GP_CLAVE_PEDIDOS = "pedidosSupergato";
+.gestion-pedidos {
+    --gp-rojo: #d62828;
+    --gp-amarillo: #f4c430;
+    --gp-tinta: #292929;
+    --gp-muted: #737373;
+    --gp-borde: #e8e8e8;
 
-let gpPedidoSeleccionado = null;
+    color: var(--gp-tinta);
+    width: 100%;
+    padding: 8px 0 24px;
+    font-family: Arial, Helvetica, sans-serif;
+}
 
-// ========================================
-// 1. FUNCIONES GENERALES
-// ========================================
+/* ========================================
+   ENCABEZADO
+======================================== */
 
-function gpLeerPedidos() {
-    try {
-        const datos = JSON.parse(
-            localStorage.getItem(GP_CLAVE_PEDIDOS)
-        );
+.gp-encabezado {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+}
 
-        return Array.isArray(datos) ? datos : [];
+.gp-encabezado h2 {
+    font-size: 25px;
+    margin: 4px 0 7px;
+}
 
-    } catch {
-        return [];
+.gp-encabezado p {
+    color: var(--gp-muted);
+    margin: 0;
+}
+
+.gp-ceja {
+    font-size: 10px !important;
+    letter-spacing: 1.4px;
+    font-weight: 800;
+    color: var(--gp-rojo) !important;
+    margin: 0 0 5px !important;
+}
+
+.gp-contador {
+    background: #fff8e1;
+    border: 1px solid #f3e5b1;
+    border-radius: 12px;
+    padding: 13px 20px;
+    display: flex;
+    flex-direction: column;
+    min-width: 125px;
+}
+
+.gp-contador strong {
+    font-size: 25px;
+}
+
+.gp-contador span {
+    font-size: 11px;
+    color: var(--gp-muted);
+}
+
+/* ========================================
+   FILTROS
+======================================== */
+
+.gp-filtros {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.gp-filtros input {
+    flex: 1;
+    min-width: 220px;
+}
+
+.gp-filtros select {
+    min-width: 180px;
+}
+
+/* ========================================
+   CAMPOS
+======================================== */
+
+.gestion-pedidos input,
+.gestion-pedidos select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #d8d8d8;
+    border-radius: 7px;
+    background: #fff;
+    color: var(--gp-tinta);
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.gestion-pedidos input:focus,
+.gestion-pedidos select:focus {
+    outline: 2px solid var(--gp-amarillo);
+    outline-offset: 1px;
+}
+
+/* ========================================
+   TABLA DE PEDIDOS
+======================================== */
+
+.gp-tabla-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--gp-borde);
+    border-radius: 10px;
+    background: white;
+}
+
+.gp-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 680px;
+}
+
+.gp-tabla th,
+.gp-tabla td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    font-size: 13px;
+}
+
+.gp-tabla th {
+    background: #f8f6f4;
+    color: #555;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .4px;
+}
+
+.gp-tabla tr:last-child td {
+    border-bottom: 0;
+}
+
+.gp-tabla tbody tr.seleccionado {
+    background: #fff8e1;
+}
+
+.gp-tabla input[type="radio"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--gp-rojo);
+}
+
+/* ========================================
+   ESTADOS
+======================================== */
+
+.gp-estado {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 5px 9px;
+    background: #f1f1f1;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.gp-estado.aprobado,
+.gp-estado.enviado {
+    background: #e5f4e8;
+    color: #287a40;
+}
+
+.gp-estado.rechazado {
+    background: #ffe7e7;
+    color: #b32626;
+}
+
+/* ========================================
+   PANELES
+======================================== */
+
+.gp-panel {
+    border: 1px solid var(--gp-borde);
+    border-radius: 11px;
+    padding: 20px;
+    margin: 18px 0;
+    background: #fff;
+}
+
+.gp-panel h3 {
+    margin: 4px 0 8px;
+    font-size: 18px;
+}
+
+.gp-panel > p:not(.gp-ceja) {
+    color: var(--gp-muted);
+    font-size: 13px;
+}
+
+.gp-panel-titulo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+/* ========================================
+   MENSAJES
+======================================== */
+
+.gp-mensaje {
+    min-height: 20px;
+    color: #287a40;
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+/* ========================================
+   FORMULARIOS
+======================================== */
+
+.gp-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.gp-form-grid label,
+.gp-destino-label,
+.gp-seleccion-proceso > label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.gp-ancho-completo {
+    grid-column: 1 / -1;
+}
+
+/* ========================================
+   PASOS DE PROCESAMIENTO
+======================================== */
+
+.gp-pasos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.gp-paso {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--gp-borde);
+    border-radius: 10px;
+    padding: 13px;
+}
+
+.gp-paso > span {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #eee;
+    font-weight: 800;
+}
+
+.gp-paso strong,
+.gp-paso small {
+    display: block;
+}
+
+.gp-paso small {
+    font-size: 11px;
+    color: var(--gp-muted);
+    margin-top: 3px;
+}
+
+.gp-paso.activo {
+    border-color: var(--gp-amarillo);
+    background: #fffaf0;
+}
+
+.gp-paso.activo > span,
+.gp-paso.completado > span {
+    background: var(--gp-amarillo);
+}
+
+.gp-etapa-indicador {
+    background: #fff4cf;
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .6px;
+}
+
+/* ========================================
+   SELECCIÓN DEL PEDIDO
+======================================== */
+
+.gp-seleccion-proceso {
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) 1fr;
+    gap: 15px;
+    align-items: center;
+}
+
+.gp-resumen-proceso {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--gp-muted);
+    padding: 10px 13px;
+    background: #fafafa;
+    border-radius: 7px;
+}
+
+/* ========================================
+   VISTO BUENO ÚNICO Y DESTINO
+======================================== */
+
+.gp-form-grid label select {
+    min-height: 44px;
+    cursor: pointer;
+}
+
+#gp-visto-bueno {
+    border-color: #d8d8d8;
+}
+
+#gp-destino:disabled {
+    background: #eeeeee;
+    color: #888;
+    cursor: not-allowed;
+    opacity: .7;
+}
+
+/* ========================================
+   BOTONES
+======================================== */
+
+.gp-acciones,
+.gp-acciones-finales {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.gestion-pedidos button {
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 15px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: filter .15s;
+}
+
+.gestion-pedidos button:hover:not(:disabled) {
+    filter: brightness(.94);
+}
+
+.gestion-pedidos button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.gp-principal {
+    background: var(--gp-rojo);
+    color: white;
+}
+
+.gp-secundario {
+    background: #f0eeee;
+    color: #333;
+}
+
+.gp-peligro {
+    background: #ffe6e6;
+    color: #b32626;
+}
+
+#gp-aceptar-proceso {
+    min-width: 125px;
+}
+
+#gp-aceptar-proceso:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   AVISOS
+======================================== */
+
+.gp-aviso {
+    background: #fff8e1;
+    border-left: 3px solid var(--gp-amarillo);
+    padding: 12px;
+    margin-top: 16px;
+    font-size: 12px;
+    color: #65551e;
+}
+
+/* ========================================
+   VENTANA DE CONFIRMACIÓN
+======================================== */
+
+.gp-dialog {
+    border: 0;
+    border-radius: 12px;
+    padding: 24px;
+    max-width: 400px;
+    width: calc(100% - 36px);
+    box-shadow: 0 12px 40px #0003;
+}
+
+.gp-dialog::backdrop {
+    background: #0007;
+}
+
+.gp-dialog h3 {
+    margin-top: 0;
+}
+
+.gp-dialog p {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #666;
+}
+
+.gp-dialog .gp-acciones {
+    margin-top: 20px;
+}
+
+/* ========================================
+   ELEMENTOS OCULTOS
+======================================== */
+
+.gestion-pedidos [hidden] {
+    display: none !important;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 900px) {
+
+    .gp-encabezado h2 {
+        font-size: 22px;
+    }
+
+    .gp-seleccion-proceso {
+        grid-template-columns: 1fr;
     }
 }
 
-function gpGuardarPedidos(pedidos) {
-    localStorage.setItem(
-        GP_CLAVE_PEDIDOS,
-        JSON.stringify(pedidos)
-    );
-}
+@media (max-width: 650px) {
 
-function gpFormato(valor) {
-    return "$" + Number(valor || 0).toLocaleString("es-CL");
-}
-
-function gpFecha(fecha) {
-    if (!fecha) return "—";
-
-    const d = new Date(fecha);
-
-    return Number.isNaN(d.getTime())
-        ? "—"
-        : d.toLocaleDateString("es-CL");
-}
-
-function gpTexto(elemento, valor) {
-    if (elemento) {
-        elemento.textContent = valor ?? "";
-    }
-}
-
-function gpEsFinalizado(pedido) {
-
-    const estado = String(pedido?.estado || "")
-        .trim()
-        .toLocaleLowerCase("es-CL");
-
-    return estado === "enviado" ||
-           estado === "rechazado";
-}
-
-// Validación RUN chileno.
-function gpValidarRun(run) {
-
-    const limpio = String(run || "")
-        .replace(/[^0-9kK]/g, "")
-        .toUpperCase();
-
-    if (!/^\d{7,8}[0-9K]$/.test(limpio)) {
-        return false;
+    .gestion-pedidos {
+        padding: 0;
     }
 
-    let suma = 0;
-    let factor = 2;
-
-    for (let i = limpio.length - 2; i >= 0; i--) {
-
-        suma += Number(limpio[i]) * factor;
-
-        factor = factor === 7 ? 2 : factor + 1;
+    .gp-form-grid {
+        grid-template-columns: 1fr;
     }
 
-    const resto = 11 - (suma % 11);
+    .gp-ancho-completo {
+        grid-column: auto;
+    }
 
-    const digito = resto === 11
-        ? "0"
-        : resto === 10
-            ? "K"
-            : String(resto);
+    .gp-pasos {
+        gap: 7px;
+    }
 
-    return digito === limpio.slice(-1);
+    .gp-paso {
+        padding: 10px 8px;
+    }
+
+    .gp-acciones-finales {
+        flex-direction: column;
+    }
+
+    .gp-acciones-finales button {
+        width: 100%;
+    }
+
+    .gp-encabezado h2 {
+        font-size: 21px;
+    }
+
+    .gp-acciones {
+        flex-direction: column-reverse;
+    }
+
+    .gp-acciones button {
+        width: 100%;
+    }
 }
-
-// Validación teléfono chileno.
-function gpValidarTelefono(telefono) {
-
-    const limpio = String(telefono || "")
-        .replace(/[\s().-]/g, "");
-
-    return /^(?:\+?56)?9\d{8}$/.test(limpio);
-}
-
-// ========================================
-// 2. CARGA DE INTERFACES
-// ========================================
-
-function cargarVistaPedidosIngresados(contenedor) {
-
-    fetch("pedidos-ingresados.html")
-        .then(respuesta => {
-
-            if (!respuesta.ok) {
-                throw new Error(
-                    "No se pudo cargar pedidos-ingresados.html"
-                );
-            }
-
-            return respuesta.text();
-        })
-        .then(html => {
-
-            contenedor.innerHTML = html;
-
-            gpInicializarIngresados();
-        })
-        .catch(error => {
-
-            contenedor.textContent =
-                "No se pudo cargar la gestión de pedidos.";
-
-            console.error(error);
-        });
-}
-
-function cargarVistaProcesamiento(contenedor) {
-
-    fetch("procesamiento.html")
-        .then(respuesta => {
-
-            if (!respuesta.ok) {
-                throw new Error(
-                    "No se pudo cargar procesamiento.html"
-                );
-            }
-
-            return respuesta.text();
-        })
-        .then(html => {
-
-            contenedor.innerHTML = html;
-
-            gpInicializarProcesamiento();
-        })
-        .catch(error => {
-
-            contenedor.textContent =
-                "No se pudo cargar el procesamiento de pedidos.";
-
-            console.error(error);
-        });
-}
-
-// ========================================
-// 3. RIU 5: PEDIDOS INGRESADOS
-// ========================================
-
-function gpInicializarIngresados() {
-
-    const buscar = document.getElementById("gp-buscar");
-    const filtro = document.getElementById("gp-filtro-estado");
-
-    const editar = document.getElementById("gp-editar");
-    const eliminar = document.getElementById("gp-eliminar");
-
-    const procesar = document.getElementById(
-        "gp-ir-procesamiento"
-    );
-
-    const panel = document.getElementById("gp-panel-edicion");
-
-    const dialogo = document.getElementById(
-        "gp-confirmar-eliminar"
-    );
-
-    // ------------------------------------
-    // SELECCIONAR UN PEDIDO
-    // ------------------------------------
-
-    function seleccionar(id) {
-
-        gpPedidoSeleccionado = id;
-
-        const pedido = gpLeerPedidos().find(
-            p => String(p.id) === String(id)
-        );
-
-        const bloqueado =
-            !pedido || gpEsFinalizado(pedido);
-
-        editar.disabled = bloqueado;
-        eliminar.disabled = bloqueado;
-        procesar.disabled = bloqueado;
-
-        gpRenderLista();
-    }
-
-    // ------------------------------------
-    // MOSTRAR LISTA
-    // ------------------------------------
-
-    function gpRenderLista() {
-
-        const pedidos = gpLeerPedidos();
-
-        if (
-            gpPedidoSeleccionado !== null &&
-            !pedidos.some(
-                p => String(p.id) === String(gpPedidoSeleccionado)
-            )
-        ) {
-            gpPedidoSeleccionado = null;
-        }
-
-        const termino = buscar.value
-            .trim()
-            .toLocaleLowerCase("es-CL");
-
-        const estado = filtro.value;
-
-        const lista = pedidos.filter(p => {
-
-            const cliente = p.cliente || {};
-
-            const coincide = [
-                p.id,
-                cliente.nombre,
-                cliente.run
-            ].some(valor =>
-                String(valor || "")
-                    .toLocaleLowerCase("es-CL")
-                    .includes(termino)
-            );
-
-            return coincide &&
-                (!estado || p.estado === estado);
-        });
-
-        gpTexto(
-            document.getElementById("gp-total-pedidos"),
-            pedidos.length
-        );
-
-        const tbody = document.getElementById(
-            "gp-lista-pedidos"
-        );
-
-        tbody.innerHTML = "";
-
-        if (!lista.length) {
-
-            const tr = document.createElement("tr");
-            const td = document.createElement("td");
-
-            td.colSpan = 6;
-
-            td.textContent = pedidos.length
-                ? "No hay pedidos que coincidan con la búsqueda."
-                : "Todavía no hay pedidos registrados.";
-
-            tr.appendChild(td);
-            tbody.appendChild(tr);
-        }
-
-        lista.forEach(p => {
-
-            const tr = document.createElement("tr");
-
-            if (
-                String(p.id) === String(gpPedidoSeleccionado)
-            ) {
-                tr.classList.add("seleccionado");
-            }
-
-            const radioTd = document.createElement("td");
-            const radio = document.createElement("input");
-
-            radio.type = "radio";
-            radio.name = "gp-pedido-unico";
-
-            radio.checked =
-                String(p.id) === String(gpPedidoSeleccionado);
-
-            radio.setAttribute(
-                "aria-label",
-                `Seleccionar pedido ${p.id}`
-            );
-
-            radio.addEventListener("change", () => {
-                seleccionar(p.id);
-            });
-
-            radioTd.appendChild(radio);
-
-            const cliente = p.cliente || {};
-
-            [
-                p.id,
-                cliente.nombre || "Cliente sin nombre",
-                gpFecha(p.fecha),
-                gpFormato(p.total)
-            ].forEach(valor => {
-
-                const td = document.createElement("td");
-
-                td.textContent = valor;
-
-                tr.appendChild(td);
-            });
-
-            const estadoTd = document.createElement("td");
-            const badge = document.createElement("span");
-
-            badge.className =
-                "gp-estado " +
-                String(p.estado || "")
-                    .toLowerCase()
-                    .replaceAll(" ", "-");
-
-            badge.textContent = p.estado || "Ingresado";
-
-            estadoTd.appendChild(badge);
-
-            tr.insertBefore(radioTd, tr.firstChild);
-            tr.appendChild(estadoTd);
-
-            tr.addEventListener("click", evento => {
-
-                if (evento.target !== radio) {
-
-                    radio.checked = true;
-
-                    seleccionar(p.id);
-                }
-            });
-
-            tbody.appendChild(tr);
-        });
-
-        const seleccionado = pedidos.find(
-            p => String(p.id) === String(gpPedidoSeleccionado)
-        );
-
-        const bloqueado =
-            !seleccionado || gpEsFinalizado(seleccionado);
-
-        editar.disabled = bloqueado;
-        eliminar.disabled = bloqueado;
-        procesar.disabled = bloqueado;
-    }
-
-    // ------------------------------------
-    // BUSCAR Y FILTRAR
-    // ------------------------------------
-
-    buscar.addEventListener("input", gpRenderLista);
-    filtro.addEventListener("change", gpRenderLista);
-
-    // ------------------------------------
-    // EDITAR PEDIDO
-    // ------------------------------------
-
-    editar.addEventListener("click", () => {
-
-        const pedido = gpLeerPedidos().find(
-            p => String(p.id) === String(gpPedidoSeleccionado)
-        );
-
-        if (!pedido) return;
-
-        if (gpEsFinalizado(pedido)) {
-
-            gpTexto(
-                document.getElementById("gp-mensaje"),
-                "Los pedidos enviados o rechazados ya no se pueden editar."
-            );
-
-            gpRenderLista();
-            return;
-        }
-
-        const cliente = pedido.cliente || {};
-
-        document.getElementById("gp-edit-nombre").value =
-            cliente.nombre || "";
-
-        document.getElementById("gp-edit-run").value =
-            cliente.run || "";
-
-        document.getElementById("gp-edit-telefono").value =
-            cliente.telefono || "";
-
-        document.getElementById("gp-edit-correo").value =
-            cliente.correo || "";
-
-        document.getElementById("gp-edit-direccion").value =
-            cliente.direccion || "";
-
-        panel.hidden = false;
-
-        panel.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    });
-
-    // Cerrar edición.
-    document.getElementById("gp-cancelar-edicion")
-        .addEventListener("click", () => {
-            panel.hidden = true;
-        });
-
-    // ------------------------------------
-    // GUARDAR EDICIÓN
-    // ------------------------------------
-
-    document.getElementById("gp-form-edicion")
-        .addEventListener("submit", evento => {
-
-            evento.preventDefault();
-
-            const pedidos = gpLeerPedidos();
-
-            const pedido = pedidos.find(
-                p => String(p.id) === String(gpPedidoSeleccionado)
-            );
-
-            if (!pedido) return;
-
-            if (gpEsFinalizado(pedido)) {
-
-                panel.hidden = true;
-
-                gpTexto(
-                    document.getElementById("gp-mensaje"),
-                    "No se pueden modificar pedidos enviados o rechazados."
-                );
-
-                gpRenderLista();
-                return;
-            }
-
-            const cliente = {
-
-                nombre: document.getElementById("gp-edit-nombre")
-                    .value.trim(),
-
-                run: document.getElementById("gp-edit-run")
-                    .value.trim(),
-
-                telefono: document.getElementById("gp-edit-telefono")
-                    .value.trim(),
-
-                correo: document.getElementById("gp-edit-correo")
-                    .value.trim(),
-
-                direccion: document.getElementById("gp-edit-direccion")
-                    .value.trim()
-            };
-
-            if (
-                cliente.nombre.length < 3 ||
-                cliente.direccion.length < 5
-            ) {
-
-                alert(
-                    "Revisa el nombre y la dirección del cliente."
-                );
-
-                return;
-            }
-
-            if (!gpValidarRun(cliente.run)) {
-
-                alert(
-                    "El RUN ingresado no es válido. Revisa el dígito verificador."
-                );
-
-                return;
-            }
-
-            if (!gpValidarTelefono(cliente.telefono)) {
-
-                alert("Ingresa un teléfono chileno válido.");
-
-                return;
-            }
-
-            if (
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.correo)
-            ) {
-
-                alert("Ingresa un correo electrónico válido.");
-
-                return;
-            }
-
-            pedido.cliente = cliente;
-
-            pedido.actualizado = new Date().toISOString();
-
-            gpGuardarPedidos(pedidos);
-
-            panel.hidden = true;
-
-            gpTexto(
-                document.getElementById("gp-mensaje"),
-                "Los datos del pedido se actualizaron correctamente."
-            );
-
-            gpRenderLista();
-        });
-
-    // ------------------------------------
-    // ELIMINAR PEDIDO
-    // ------------------------------------
-
-    eliminar.addEventListener("click", () => {
-
-        const pedido = gpLeerPedidos().find(
-            p => String(p.id) === String(gpPedidoSeleccionado)
-        );
-
-        if (!pedido || gpEsFinalizado(pedido)) {
-
-            gpTexto(
-                document.getElementById("gp-mensaje"),
-                "No se pueden eliminar pedidos enviados o rechazados."
-            );
-
-            gpRenderLista();
-            return;
-        }
-
-        if (typeof dialogo.showModal === "function") {
-
-            dialogo.showModal();
-
-        } else if (
-            confirm("¿Eliminar el pedido seleccionado?")
-        ) {
-
-            gpEliminarSeleccionado();
-        }
-    });
-
-    document.getElementById("gp-no-eliminar")
-        .addEventListener("click", () => {
-            dialogo.close();
-        });
-
-    document.getElementById("gp-si-eliminar")
-        .addEventListener("click", () => {
-
-            dialogo.close();
-
-            gpEliminarSeleccionado();
-        });
-
-    function gpEliminarSeleccionado() {
-
-        const pedidos = gpLeerPedidos();
-
-        const elegido = pedidos.find(
-            p => String(p.id) === String(gpPedidoSeleccionado)
-        );
-
-        if (!elegido || gpEsFinalizado(elegido)) {
-
-            gpTexto(
-                document.getElementById("gp-mensaje"),
-                "No se pueden eliminar pedidos enviados o rechazados."
-            );
-
-            gpRenderLista();
-            return;
-        }
-
-        const restantes = pedidos.filter(
-            p => String(p.id) !== String(gpPedidoSeleccionado)
-        );
-
-        if (restantes.length === pedidos.length) return;
-
-        gpGuardarPedidos(restantes);
-
-        gpPedidoSeleccionado = null;
-
-        panel.hidden = true;
-
-        gpTexto(
-            document.getElementById("gp-mensaje"),
-            "Pedido eliminado correctamente."
-        );
-
-        gpRenderLista();
-    }
-
-    // ------------------------------------
-    // IR A PROCESAMIENTO
-    // ------------------------------------
-
-    procesar.addEventListener("click", () => {
-
-        const pedido = gpLeerPedidos().find(
-            p => String(p.id) === String(gpPedidoSeleccionado)
-        );
-
-        if (!pedido || gpEsFinalizado(pedido)) {
-
-            gpTexto(
-                document.getElementById("gp-mensaje"),
-                "Selecciona un pedido pendiente de procesamiento."
-            );
-
-            gpRenderLista();
-            return;
-        }
-
-        sessionStorage.setItem(
-            "pedidoSeleccionadoProcesamiento",
-            gpPedidoSeleccionado
-        );
-
-        window.location.hash = "procesamiento-de-pedido";
-    });
-
-    gpRenderLista();
-}
-
-// ========================================
-// 4. RIU 7: PROCESAMIENTO DE PEDIDOS
-// UN SOLO VISTO BUENO
-// ========================================
-
-function gpInicializarProcesamiento() {
-
-    const selector = document.getElementById(
-        "gp-pedido-proceso"
-    );
-
-    const panel = document.getElementById(
-        "gp-etapa-validacion"
-    );
-
-    const resumen = document.getElementById(
-        "gp-resumen-proceso"
-    );
-
-    const vistoBueno = document.getElementById(
-        "gp-visto-bueno"
-    );
-
-    const destino = document.getElementById(
-        "gp-destino"
-    );
-
-    const botonVolver = document.getElementById(
-        "gp-volver-listado"
-    );
-
-    const botonAceptar = document.getElementById(
-        "gp-aceptar-proceso"
-    );
-
-    const mensaje = document.getElementById(
-        "gp-mensaje-proceso"
-    );
-
-    const indicador = document.getElementById(
-        "gp-etapa-indicador"
-    );
-
-    const paso1 = document.getElementById("gp-paso-1");
-    const paso2 = document.getElementById("gp-paso-2");
-
-    let pedidoActual = null;
-
-    // ------------------------------------
-    // LEER EL VISTO BUENO ANTERIOR
-    // ------------------------------------
-
-    function obtenerVistoBueno(pedido) {
-
-        if (pedido.vistoBueno) {
-
-            if (pedido.vistoBueno === "Aprobado") {
-                return "Si";
-            }
-
-            if (pedido.vistoBueno === "Rechazado") {
-                return "No";
-            }
-
-            return pedido.vistoBueno;
-        }
-
-        // Compatibilidad con pedidos antiguos.
-        const antiguos = pedido.vistosBuenos || {};
-
-        const administracion = antiguos.administracion;
-        const stock = antiguos.stock;
-
-        if (
-            administracion &&
-            administracion === stock
-        ) {
-
-            if (administracion === "Aprobado") return "Si";
-
-            if (administracion === "Rechazado") return "No";
-
-            if (
-                ["Si", "No", "Pendiente"].includes(administracion)
-            ) {
-                return administracion;
-            }
-        }
-
-        return "";
-    }
-
-    // ------------------------------------
-    // MOSTRAR RESUMEN
-    // ------------------------------------
-
-    function actualizarInterfaz() {
-
-        if (!pedidoActual) {
-
-            panel.hidden = true;
-
-            resumen.textContent =
-                "Selecciona un pedido para ver su detalle.";
-
-            indicador.textContent = "PASO 1 DE 2";
-
-            paso1.className = "gp-paso activo";
-            paso2.className = "gp-paso";
-
-            botonAceptar.disabled = true;
-
-            return;
-        }
-
-        const cliente = pedidoActual.cliente || {};
-
-        const articulos = Array.isArray(pedidoActual.items)
-            ? pedidoActual.items
-            : Array.isArray(pedidoActual.productos)
-                ? pedidoActual.productos
-                : Array.isArray(pedidoActual.detalles)
-                    ? pedidoActual.detalles
-                    : [];
-
-        resumen.textContent =
-            `${pedidoActual.id} · ` +
-            `${cliente.nombre || "Cliente"} · ` +
-            `${articulos.length} producto(s) · ` +
-            `Total ${gpFormato(pedidoActual.total)} · ` +
-            `Estado: ${pedidoActual.estado || "Ingresado"}`;
-
-        // Cargar el único visto bueno.
-        vistoBueno.value = obtenerVistoBueno(pedidoActual);
-
-        // Recuperar el destino.
-        destino.value = pedidoActual.destino || "";
-
-        // Habilitar destino solo cuando exista
-        // una opción seleccionada en Visto Bueno.
-        destino.disabled = vistoBueno.value === "";
-
-        // Aceptar requiere ambos campos.
-        botonAceptar.disabled =
-            !vistoBueno.value || !destino.value;
-
-        panel.hidden = false;
-
-        indicador.textContent = "PASO 2 DE 2";
-
-        paso1.className = "gp-paso completado";
-        paso2.className = "gp-paso activo";
-    }
-
-    // ------------------------------------
-    // CARGAR PEDIDOS PENDIENTES
-    // ------------------------------------
-
-    function recargarSelector() {
-
-        const pedidos = gpLeerPedidos();
-
-        const seleccionAnterior = selector.value;
-
-        selector.innerHTML = `
-            <option value="">
-                Selecciona un pedido pendiente
-            </option>
-        `;
-
-        pedidos
-            .filter(p => !gpEsFinalizado(p))
-            .forEach(pedido => {
-
-                const opcion = document.createElement("option");
-
-                opcion.value = pedido.id;
-
-                opcion.textContent =
-                    `${pedido.id} · ` +
-                    `${(pedido.cliente || {}).nombre || "Cliente"} · ` +
-                    `${pedido.estado || "Ingresado"}`;
-
-                selector.appendChild(opcion);
-            });
-
-        const guardado = sessionStorage.getItem(
-            "pedidoSeleccionadoProcesamiento"
-        );
-
-        const preferido = guardado || seleccionAnterior;
-
-        const existe = pedidos.find(p =>
-            String(p.id) === String(preferido) &&
-            !gpEsFinalizado(p)
-        );
-
-        selector.value = existe
-            ? String(existe.id)
-            : "";
-
-        sessionStorage.removeItem(
-            "pedidoSeleccionadoProcesamiento"
-        );
-
-        cargarPedido();
-    }
-
-    // ------------------------------------
-    // CARGAR PEDIDO SELECCIONADO
-    // ------------------------------------
-
-    function cargarPedido() {
-
-        pedidoActual = gpLeerPedidos().find(p =>
-            String(p.id) === String(selector.value) &&
-            !gpEsFinalizado(p)
-        ) || null;
-
-        mensaje.textContent = "";
-
-        if (!pedidoActual) {
-
-            vistoBueno.value = "";
-            destino.value = "";
-            destino.disabled = true;
-        }
-
-        actualizarInterfaz();
-    }
-
-    // ------------------------------------
-    // GUARDAR PEDIDO
-    // ------------------------------------
-
-    function persistir() {
-
-        if (!pedidoActual) return false;
-
-        const pedidos = gpLeerPedidos();
-
-        const indice = pedidos.findIndex(p =>
-            String(p.id) === String(pedidoActual.id)
-        );
-
-        if (
-            indice === -1 ||
-            gpEsFinalizado(pedidos[indice])
-        ) {
-            return false;
-        }
-
-        pedidos[indice] = pedidoActual;
-
-        gpGuardarPedidos(pedidos);
-
-        return true;
-    }
-
-    // ------------------------------------
-    // CAMBIAR VISTO BUENO
-    // ------------------------------------
-
-    vistoBueno.addEventListener("change", () => {
-
-        destino.disabled = vistoBueno.value === "";
-
-        if (!vistoBueno.value) {
-            destino.value = "";
-        }
-
-        botonAceptar.disabled =
-            !vistoBueno.value || !destino.value;
-
-        mensaje.textContent = "";
-    });
-
-    // ------------------------------------
-    // CAMBIAR DESTINO
-    // ------------------------------------
-
-    destino.addEventListener("change", () => {
-
-        botonAceptar.disabled =
-            !vistoBueno.value || !destino.value;
-
-        mensaje.textContent = "";
-    });
-
-    // ------------------------------------
-    // VOLVER
-    // ------------------------------------
-
-    botonVolver.addEventListener("click", () => {
-
-        selector.value = "";
-
-        pedidoActual = null;
-
-        vistoBueno.value = "";
-        destino.value = "";
-
-        destino.disabled = true;
-
-        mensaje.textContent = "";
-
-        actualizarInterfaz();
-    });
-
-    // ------------------------------------
-    // ACEPTAR
-    // ------------------------------------
-
-    botonAceptar.addEventListener("click", () => {
-
-        if (!pedidoActual) return;
-
-        if (
-            !vistoBueno.value ||
-            !destino.value
-        ) {
-
-            mensaje.textContent =
-                "Debes completar el Visto Bueno y el destino.";
-
-            return;
-        }
-
-        if (
-            !["Si", "No", "Pendiente"].includes(vistoBueno.value)
-        ) {
-
-            mensaje.textContent =
-                "Selecciona un Visto Bueno válido.";
-
-            return;
-        }
-
-        if (
-            !["Producción", "Bodega"].includes(destino.value)
-        ) {
-
-            mensaje.textContent =
-                "Selecciona un destino válido.";
-
-            return;
-        }
-
-        // Guardar un único Visto Bueno.
-        pedidoActual.vistoBueno = vistoBueno.value;
-
-        // Eliminar el sistema anterior de dos aprobaciones.
-        delete pedidoActual.vistosBuenos;
-
-        // Guardar destino.
-        pedidoActual.destino = destino.value;
-
-        // Actualizar estado.
-        if (vistoBueno.value === "Si") {
-
-            pedidoActual.estado = "Enviado";
-
-            pedidoActual.fechaEnvio =
-                new Date().toISOString();
-
-        } else if (vistoBueno.value === "No") {
-
-            pedidoActual.estado = "Rechazado";
-
-        } else {
-
-            pedidoActual.estado = "Ingresado";
-        }
-
-        if (!persistir()) {
-
-            mensaje.textContent =
-                "No se pudo guardar el pedido. Actualiza la página.";
-
-            return;
-        }
-
-        let resultado;
-
-        if (vistoBueno.value === "Si") {
-
-            resultado =
-                `Pedido enviado correctamente a ${destino.value}.`;
-
-        } else if (vistoBueno.value === "No") {
-
-            resultado =
-                "Pedido rechazado correctamente.";
-
-        } else {
-
-            resultado =
-                "Visto Bueno pendiente guardado correctamente.";
-        }
-
-        // Actualizar listado.
-        recargarSelector();
-
-        // Mostrar resultado incluso si el pedido
-        // desaparece de la lista por quedar finalizado.
-        mensaje.textContent = resultado;
-    });
-
-    // ------------------------------------
-    // INICIO
-    // ------------------------------------
-
-    recargarSelector();
-}
-
